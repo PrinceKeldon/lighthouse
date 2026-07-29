@@ -19,7 +19,7 @@ export default function OnboardingScreen() {
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
   const [checkingReturningUser, setCheckingReturningUser] = useState(true);
-  const [step, setStep] = useState<'entry' | 'strength'>('entry');
+  const [step, setStep] = useState<'intro' | 'entry' | 'strength'>('intro');
   const [entry, setEntry] = useState('');
   const [strengthName, setStrengthName] = useState('');
   const { createEntry, findOrCreateStrength, loading } = useEntries();
@@ -67,6 +67,45 @@ export default function OnboardingScreen() {
       Alert.alert('', "That didn't save — mind trying again in a moment?");
     }
   };
+
+  if (step === 'intro') {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}>
+          <LighthouseMark color={colors.oceanAccent} />
+          <Text style={[styles.introTitle, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+            Welcome to Lighthouse
+          </Text>
+          <Text style={[styles.introBody, { color: colors.text }]}>
+            This app helps you notice the good things about yourself — a little at a time.
+          </Text>
+
+          <View style={styles.introSteps}>
+            <Text style={[styles.introStep, { color: colors.text }]}>
+              1️⃣  You write a short note about something good you did — even something small.
+            </Text>
+            <Text style={[styles.introStep, { color: colors.text }]}>
+              2️⃣  You give it a name, like "Kindness" or "Bravery."
+            </Text>
+            <Text style={[styles.introStep, { color: colors.text }]}>
+              3️⃣  Lighthouse remembers it, and shows it back to you later — proof of who you already are.
+            </Text>
+          </View>
+
+          <Text style={[styles.introBody, { color: colors.secondaryText }]}>
+            No right answers. Just you, noticing you.
+          </Text>
+
+          <Pressable
+            style={[styles.button, { backgroundColor: colors.sage }]}
+            onPress={() => setStep('entry')}
+          >
+            <Text style={styles.buttonText}>Let's try it</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+    );
+  }
 
   if (step === 'entry') {
     return (
@@ -180,6 +219,26 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 32,
     marginBottom: 20,
+  },
+  introTitle: {
+    fontSize: 26,
+    textAlign: 'center',
+    marginTop: 16,
+    marginBottom: 4,
+  },
+  introBody: {
+    fontSize: 17,
+    lineHeight: 25,
+    textAlign: 'center',
+  },
+  introSteps: {
+    gap: 14,
+    marginVertical: 6,
+  },
+  introStep: {
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
   subtext: {
     fontSize: 14,
