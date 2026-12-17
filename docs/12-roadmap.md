@@ -25,6 +25,14 @@ Work:
 - Small closed beta, matched to `05`'s personas
 - IAP purchase flow completed (currently stubbed — needed before beta
   subscribers can actually experience the Plus moment)
+- Closed-test fixes (17 Dec 2026, see `FIXES_2026-12-17.md`): Delete
+  Account button clearance on Samsung devices; "Lighthouse" heading
+  mid-word wrap.
+- Random reflection reminders (Milestone 1, scoped only — see
+  `FIXES_2026-12-17.md` § Issue 3): opt-in, at most one quiet prompt per
+  day at a random time inside hours the user chooses. This is the loop's
+  return-visit mechanism, so it belongs in this phase — but it must stay
+  quiet and user-controlled, never "endless notifications".
 
 **Evidence, not vanity metrics:**
 - Founder uses Lighthouse daily for 14+ days

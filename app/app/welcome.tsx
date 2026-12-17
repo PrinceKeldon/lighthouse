@@ -53,7 +53,17 @@ export default function WelcomeScreen() {
     >
       <Animated.View style={{ opacity: fade, alignItems: 'center' }}>
         <LighthouseMark color={colors.oceanAccent} scale={4} />
-        <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+        {/* Closed-test fix (Aug 2026): on narrow Samsung screens with
+            enlarged system font size, "LIGHTHOUSE" (32px + 6px letter
+            spacing) was wider than the content area and broke mid-word
+            ("LIGHTHOUS / E"). Shrink the title to fit on one line
+            instead of ever breaking the word. */}
+        <Text
+          style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
           LIGHTHOUSE
         </Text>
         <Text

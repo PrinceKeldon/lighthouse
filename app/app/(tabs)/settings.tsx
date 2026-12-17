@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { CONTENT } from '@/src/constants/Content';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
@@ -9,6 +10,7 @@ import { supabase } from '@/src/api/supabase';
 export default function SettingsScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
+  const insets = useSafeAreaInsets();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
   const [tier, setTier] = useState<'free' | 'plus' | 'founding_supporter'>('free');
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,13 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.contentContainer}
+      // Closed-test fix (Aug 2026, Galaxy S10 Plus + S25 Ultra): the
+      // "Delete Account & Data" button sat partially behind the bottom
+      // nav. The earlier hardcoded paddingBottom (60) was not enough —
+      // the tab bar plus the Android gesture/system-nav inset is taller
+      // than that on those devices. Use the real bottom inset and clear
+      // the tab bar (~56–64px) with room to spare, instead of guessing.
+      contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom + 96 }]}
     >
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Notifications</Text>
@@ -146,7 +154,8 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 20,
-    paddingBottom: 60,
+    // paddingBottom is set dynamically on the ScrollView (real safe-area
+    // inset + clearance above the tab bar) — see the comment there.
   },
   section: {
     marginBottom: 30,

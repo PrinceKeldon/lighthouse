@@ -136,7 +136,17 @@ export default function TodayScreen() {
           <View style={styles.hero}>
             <LighthouseMark color={colors.oceanAccent} />
             <Text style={[styles.eyebrow, { color: colors.secondaryText }]}>TODAY</Text>
-            <Text style={[styles.lighthouseName, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+            {/* Closed-test fix (Aug 2026): the daily check-in heading
+                ("Lighthouse" / long strength names such as "Beginning
+                Again") broke mid-word on narrow screens with enlarged
+                system font size. Shrink to fit instead of breaking a
+                word; two lines between words are still allowed. */}
+            <Text
+              style={[styles.lighthouseName, { color: colors.text, fontFamily: LighthouseFonts.heading }]}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
               {lighthouse.name}
             </Text>
           </View>

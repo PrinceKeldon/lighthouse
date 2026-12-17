@@ -73,7 +73,15 @@ export default function OnboardingScreen() {
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}>
           <LighthouseMark color={colors.oceanAccent} />
-          <Text style={[styles.introTitle, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+          {/* Closed-test fix (Aug 2026): same mid-word break as the
+              welcome title — shrink "Welcome to Lighthouse" to fit
+              instead of ever splitting the word "Lighthouse". */}
+          <Text
+            style={[styles.introTitle, { color: colors.text, fontFamily: LighthouseFonts.heading }]}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             Welcome to Lighthouse
           </Text>
           <Text style={[styles.introBody, { color: colors.text }]}>
