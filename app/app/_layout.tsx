@@ -10,9 +10,26 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef } from 'react';
 import 'react-native-reanimated';
+import * as Notifications from 'expo-notifications';
 
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { LighthousePaper, LighthouseFonts } from '@/src/constants/LighthouseTheme';
+import {
+  ensureReminderChannel,
+  refreshReminderSchedule,
+} from '@/src/lib/reflectionReminders';
+
+// Random reflection reminders (closed-test issue 3, Milestone 1).
+// Quiet by construction: no sound, no badge — just a banner and a list
+// entry. Set at module scope, as expo-notifications requires.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
 export {
   ErrorBoundary,
@@ -60,6 +77,43 @@ function RootLayoutNav() {
   const pathname = usePathname();
   const router = useRouter();
   const hasCheckedInitialRoute = useRef(false);
+
+  // Reflection reminders (closed-test issue 3): daily upkeep for the
+  // quiet prompt loop. Runs once per launch: makes sure the Android
+  // channel exists, re-rolls the random time when the stored roll is
+  // stale (or the OS lost the scheduled notification), and wires up
+  // taps — a tapped reminder opens the Today tab.
+  //
+  // Cold start: if the app was launched from a reminder tap, the
+  // response is cleared here without forcing navigation. The welcome →
+  // onboarding → tabs boot flow already lands an onboarded user on
+  // Today, and forcing a replace would fight the welcome redirect
+  // below. Anyone with reminders enabled has completed onboarding, so
+  // the boot flow is enough.
+  useEffect(() => {
+    ensureReminderChannel().catch((e) =>
+      console.error('Error ensuring reminder channel:', e),
+    );
+    refreshReminderSchedule().catch((e) =>
+      console.error('Error refreshing reflection reminder schedule:', e),
+    );
+
+    const lastResponse = Notifications.getLastNotificationResponse();
+    if (lastResponse?.notification.request.content.data?.screen === 'today') {
+      Notifications.clearLastNotificationResponse();
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        if (response.notification.request.content.data?.screen === 'today') {
+          router.replace('/(tabs)');
+        }
+      },
+    );
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   // iOS can hand the app an "initial URL" on launch based on its own
   // native state restoration (Scene lifecycle), independent of whether

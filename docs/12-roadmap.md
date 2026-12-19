@@ -28,7 +28,7 @@ Work:
 - Closed-test fixes (17 Dec 2026, see `FIXES_2026-12-17.md`): Delete
   Account button clearance on Samsung devices; "Lighthouse" heading
   mid-word wrap.
-- Random reflection reminders (Milestone 1, scoped only — see
+- Random reflection reminders (Milestone 1, built 19 Dec 2026 — see
   `FIXES_2026-12-17.md` § Issue 3): opt-in, at most one quiet prompt per
   day at a random time inside hours the user chooses. This is the loop's
   return-visit mechanism, so it belongs in this phase — but it must stay

@@ -19,6 +19,20 @@ export const CONTENT = {
       supportButton: 'Support Lighthouse',
       supportNote: 'Lighthouse Plus unlocks deeper practice tools and supports the mission. The core experience is always free.',
     },
+    // Random reflection reminders (closed-test issue 3, Milestone 1).
+    // Plain-language copy, kept with the rest of the app's copy. The
+    // notification itself reuses CONTENT.lighthouses[].reminder — no
+    // new copy is needed for the prompt itself.
+    reminders: {
+      title: 'Reflection reminders',
+      description: 'Remind me to reflect, once a day, at a random time inside hours I choose. Nothing else.',
+      fromLabel: 'From',
+      toLabel: 'To',
+      enabledNote: 'At most one gentle prompt a day. Nothing is sent anywhere — reminders are scheduled on this phone only.',
+      permissionDeniedTitle: 'Notifications are off',
+      permissionDeniedMessage:
+        'To get a daily reflection prompt, turn notifications on for Lighthouse in your phone settings. Nothing else will ever be sent.',
+    },
   },
   // Lite Explore Lighthouses — a curated entry point into the same
   // Strength/Entry mechanic that already exists elsewhere in the app.
