@@ -1,34 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, ActivityIndicator, Animated, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { CONTENT } from '@/src/constants/Content';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts, formatRelativeTime } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useEntries } from '@/src/hooks/useEntries';
 import { LighthouseMark } from '@/src/components/LighthouseMark';
+// "Lighthouse of the day" lives in the shared lib now (moved here
+// verbatim) so Today and the home-screen widget cannot drift apart.
+import { pickLighthouseOfDay, type Lighthouse } from '@/src/lib/lighthouseOfDay';
+import { buildWidgetPayload, writeWidgetPayload } from '@/src/lib/widgetData';
 
-type Lighthouse = { name: string; reminder: string; reflection: string };
 type RememberEntry = { text: string; createdAt: string };
-
-// Deterministic "Lighthouse of the day" — same seed + day-index approach
-// the screen used for affirmations before, just applied to CONTENT.lighthouses
-// so Today, Remember, and Evidence all speak about the same theme.
-async function pickLighthouseOfDay(): Promise<Lighthouse> {
-  let seed = await SecureStore.getItemAsync('install_seed');
-  if (seed === null) {
-    seed = Math.floor(Math.random() * 1000000).toString();
-    await SecureStore.setItemAsync('install_seed', seed);
-  }
-  const installSeed = parseInt(seed, 10);
-
-  const epoch = new Date('2026-01-01T00:00:00Z');
-  const now = new Date();
-  const dayIndex = Math.floor((now.getTime() - epoch.getTime()) / (1000 * 60 * 60 * 24));
-
-  const lighthouses = CONTENT.lighthouses as Lighthouse[];
-  const selectedIndex = (dayIndex + installSeed) % lighthouses.length;
-  return lighthouses[selectedIndex];
-}
 
 export default function TodayScreen() {
   const colorScheme = useColorScheme();
@@ -57,7 +39,20 @@ export default function TodayScreen() {
     const match = (strengths as { name: string; count: number }[]).find(
       (s) => s.name.trim().toLowerCase() === currentLighthouse.name.trim().toLowerCase()
     );
-    setEvidenceCount(match?.count ?? 0);
+    const count = match?.count ?? 0;
+    setEvidenceCount(count);
+
+    // Home-screen widget (sure-sell #1): push the same values this
+    // screen just fetched — no extra queries. The widget shows today's
+    // reminder plus this Remember entry / evidence count. Runs after a
+    // reflection is saved too, since saving reloads this data.
+    await writeWidgetPayload(
+      buildWidgetPayload(
+        currentLighthouse,
+        entry ? { text: entry.text, created_at: entry.created_at } : null,
+        count
+      )
+    );
   }, [getRememberEntry, getStrengths]);
 
   useEffect(() => {

@@ -1,9 +1,29 @@
 # ADR-002 — Monetization Model
 
-Status: v1.1 — supersedes v1.0's single-tier framing with an explicit
-Free / Lighthouse Plus structure. Per the Charter's immutable-history rule,
+Status: v1.2 — resolves v1.1's open item on the widget (see below).
+Supersedes v1.1's single-tier framing with an explicit Free /
+Lighthouse Plus structure. Per the Charter's immutable-history rule,
 this is a version, not a silent rewrite — v1.0's reasoning is preserved
 below where it still holds.
+
+## v1.2 — Widget is free (19 Dec 2026)
+
+**Decision:** the home-screen widget is free for all users, reversing
+v1.1's tentative "widget is Plus-only" placement. The open item flagged
+in v1.1 and in `12-roadmap.md` Phase 3 is now resolved. The widget was
+built 19 Dec 2026 (Android; see `WIDGET_2026-12-19.md`).
+
+**Reason:** the December 2026 competitive research
+(`COMPETITIVE_RESEARCH_2026-12-19.md` §S1) found I Am's widget to be
+the category's single biggest distribution mechanic — it is the feature
+users cite most when they say the app "comes to them". Gating our
+strongest acquisition surface behind payment undercuts its own purpose:
+the widget is how people find Lighthouse, and it shows the user's own
+evidence (Remember entries, Strengths) — the free tier's core. Charging
+for the surface that shows free-tier value would mean charging for the
+product itself. Revenue stays the consequence of trust: Plus deepens
+the practice (packs, series, backup, insights, export, themes, AI),
+it never gates the practice.
 
 ## Decision
 

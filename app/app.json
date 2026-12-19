@@ -42,7 +42,8 @@
           "color": "#46667A",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "./plugins/with-lighthouse-widget/withLighthouseWidget"
     ],
     "experiments": {
       "typedRoutes": true

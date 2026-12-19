@@ -18,6 +18,11 @@ import {
   ensureReminderChannel,
   refreshReminderSchedule,
 } from '@/src/lib/reflectionReminders';
+// Home-screen widget (sure-sell #1): daily upkeep for the widget
+// payload — fresh evidence pushed whenever the app launches, so the
+// widget shows today, not last week. Skips silently before a session
+// exists; Today refreshes after onboarding.
+import { refreshWidgetData } from '@/src/lib/widgetData';
 
 // Random reflection reminders (closed-test issue 3, Milestone 1).
 // Quiet by construction: no sound, no badge — just a banner and a list
@@ -96,6 +101,9 @@ function RootLayoutNav() {
     );
     refreshReminderSchedule().catch((e) =>
       console.error('Error refreshing reflection reminder schedule:', e),
+    );
+    refreshWidgetData().catch((e) =>
+      console.error('Error refreshing widget data:', e),
     );
 
     const lastResponse = Notifications.getLastNotificationResponse();

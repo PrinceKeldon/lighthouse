@@ -74,10 +74,15 @@ Work:
 - Home/lock-screen widget. The widget is one of the most visible
   engagement surfaces in the category and should be revisited once the
   core loop has been validated.
-- Revisit ADR-002 v1.1's tentative "widget is Plus-only" placement — worth
-  genuinely reconsidering whether gating our strongest acquisition surface
-  behind payment undercuts its own purpose, now that there's real usage
-  data to reason from instead of speculation.
+- Home-screen widget — built 19 Dec 2026 (Android, free for all users),
+  ahead of the Phase 3 trigger, at the founder's direction: it shows
+  today's reminder plus one real piece of the user's own evidence
+  (Remember entry / Strength), never a stranger's sentence. ADR-002
+  v1.2 resolves the tentative "widget is Plus-only" placement — the
+  widget is free, full stop. iOS WidgetKit is the documented next step
+  (see `WIDGET_2026-12-19.md`). Lock-screen widgets are not available
+  to third-party apps on stock Android, so this is a home-screen widget
+  only.
 - Smart/predictive Remember selection (beyond calendar-date matching) —
   only meaningful once there's enough real entry data across real users
   to make "smart" mean something.
