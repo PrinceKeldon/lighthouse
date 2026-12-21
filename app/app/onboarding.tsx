@@ -85,18 +85,23 @@ export default function OnboardingScreen() {
             Welcome to Lighthouse
           </Text>
           <Text style={[styles.introBody, { color: colors.text }]}>
-            This app helps you notice the good things about yourself — a little at a time.
+            Lighthouse is a daily affirmation app — one gentle line each morning,
+            and a small daily habit of noticing the proof, already in your life,
+            that it might be true.
           </Text>
 
           <View style={styles.introSteps}>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              1️⃣  You write a short note about something good you did — even something small.
+              1️⃣  Begin: each morning starts with a gentle affirmation — small
+              and specific, written to be believed.
             </Text>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              2️⃣  You give it a name, like "Kindness" or "Bravery."
+              2️⃣  Reflect: capture one small piece of evidence from today —
+              something you did, survived, or noticed.
             </Text>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              3️⃣  Lighthouse remembers it, and shows it back to you later — proof of who you already are.
+              3️⃣  Remember: Lighthouse keeps it, and shows it back to you later —
+              moments from your own life, reminding you who you already are.
             </Text>
           </View>
 
