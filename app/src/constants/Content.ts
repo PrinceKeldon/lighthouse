@@ -26,6 +26,27 @@ export const CONTENT = {
     tooBigLabel: 'Too big to believe today?',
     backToFirstLabel: 'Back to the first line',
   },
+  // Remember+ (S3, 21 Dec 2026). All resurfacing copy lives here,
+  // with the rest of the app's copy — no Remember+ strings hardcoded
+  // in screens. Charter tone: noticing, not evaluating. The count
+  // appears only as a plain-language fact inside a sentence ("12
+  // times this month"), never on its own as a number to optimise;
+  // there is no score, grade, rank, streak, or "improving/worsening"
+  // anywhere in these lines. The strength name is the reader's own
+  // (their strength names, not the library's).
+  rememberPlus: {
+    title: 'Remember+',
+    // "Courage quietly appeared 12 times this month." — from
+    // computeStrengthPattern; only ever rendered when the count
+    // reaches the minimum in rememberPlus.ts, so 1–2 mentions never
+    // produce a line.
+    patternLine: (strengthName: string, count: number) =>
+      `${strengthName} quietly appeared ${count} ${count === 1 ? 'time' : 'times'} this month.`,
+    // The resurface lead-in. `when` comes from formatRelativeTime,
+    // e.g. "6 months ago" — capitalised here because it starts the
+    // sentence, and it always matches the entry's real date.
+    resurfaceLead: (when: string) => `${when.charAt(0).toUpperCase()}${when.slice(1)} you wrote:`,
+  },
   onboarding: {
     prompt: "What's one thing you've done, even once, that you're quietly proud of?",
   },
