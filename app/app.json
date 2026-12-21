@@ -47,7 +47,8 @@
         }
       ],
       "./plugins/with-lighthouse-widget/withLighthouseWidget",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true
