@@ -8,7 +8,8 @@ import {
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
 
@@ -38,6 +39,10 @@ import {
   ensureLetterChannel,
   refreshLetterSchedules,
 } from '@/src/lib/letters';
+// App lock (S8): the device-local gate (see RootLayoutNav) and its
+// stored setting.
+import { AppLockGate } from '@/src/components/AppLockGate';
+import { loadAppLockEnabled } from '@/src/lib/appLock';
 
 initErrorReporting();
 
@@ -62,6 +67,18 @@ export const unstable_settings = {
 };
 
 SplashScreen.preventAutoHideAsync();
+
+// App lock (S8): a route is protectable when there is content worth
+// protecting behind it. /welcome is branding, /onboarding is the
+// first-entry flow — a fresh install has nothing to protect yet, and
+// the lock toggle only exists in Settings, which is only reachable
+// after onboarding. Everything else (the tabs, including the index
+// route that can resolve to '/', letters, privacy, terms, the modal)
+// is protectable. An empty pathname (unresolved on the very first
+// render) is not.
+function isProtectableRoute(path: string | null | undefined): boolean {
+  return !!path && path !== '/welcome' && path !== '/onboarding';
+}
 
 function RootLayout() {
   const [loaded, error] = useFonts({
@@ -102,6 +119,97 @@ function RootLayoutNav() {
   const pathname = usePathname();
   const router = useRouter();
   const hasCheckedInitialRoute = useRef(false);
+
+  // App lock (S8, 21 Dec 2026). The gate lives here, above the whole
+  // stack, because it must cover every post-onboarding screen — not
+  // just one tab.
+  //
+  // When it engages: on launch (once the stored setting has loaded
+  // and the route is protectable), and on return from background
+  // (the AppState listener re-reads the setting, so a change made in
+  // Settings — or cleared by account deletion — takes effect without
+  // an event bus). It deliberately does NOT re-engage on in-app
+  // navigation: switching tabs changes the pathname, and re-locking
+  // there would lock the user out of their own session.
+  // hasUnlockedRef tracks the one successful unlock per foreground
+  // segment; backgrounding resets it.
+  const [appLockEnabled, setAppLockEnabled] = useState(false);
+  const [appLocked, setAppLocked] = useState(false);
+  const appLockEnabledRef = useRef(false);
+  const pathnameRef = useRef(pathname);
+  const hasUnlockedRef = useRef(false);
+
+  // Load the lock setting once at launch. If it is on and the app
+  // has already landed somewhere protectable (e.g. iOS state
+  // restoration landing straight on Today), lock immediately.
+  useEffect(() => {
+    loadAppLockEnabled()
+      .then((enabled) => {
+        setAppLockEnabled(enabled);
+        appLockEnabledRef.current = enabled;
+        if (
+          enabled &&
+          isProtectableRoute(pathnameRef.current) &&
+          !hasUnlockedRef.current
+        ) {
+          setAppLocked(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Keep the pathname ref current for the AppState listener, and
+  // re-read the stored lock setting on every navigation: the cached
+  // value decides synchronously (so the gate is already up when the
+  // tabs land, with no flash of content), while the re-read keeps
+  // the cache honest after a Settings change or account deletion.
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    loadAppLockEnabled()
+      .then((enabled) => {
+        setAppLockEnabled(enabled);
+        appLockEnabledRef.current = enabled;
+      })
+      .catch(() => {});
+    if (
+      appLockEnabledRef.current &&
+      isProtectableRoute(pathname) &&
+      !hasUnlockedRef.current
+    ) {
+      setAppLocked(true);
+    }
+  }, [pathname]);
+
+  // Return from background: re-read the setting (a change made in
+  // Settings takes effect here) and lock again if it is on and the
+  // current route is protectable. Leaving the app resets the
+  // unlocked flag, so the next foreground return always re-locks.
+  // Note: on iOS the last screen can flash for a beat before JS
+  // resumes and the gate mounts — an OS-level limit, not something
+  // the gate can prevent; the gate still covers everything from the
+  // moment JS runs.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        hasUnlockedRef.current = false;
+        return;
+      }
+      if (state !== 'active') return;
+      loadAppLockEnabled()
+        .then((enabled) => {
+          setAppLockEnabled(enabled);
+          appLockEnabledRef.current = enabled;
+          if (enabled && isProtectableRoute(pathnameRef.current)) {
+            hasUnlockedRef.current = false;
+            setAppLocked(true);
+          }
+        })
+        .catch(() => {});
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   // Reflection reminders (closed-test issue 3): daily upkeep for the
   // quiet prompt loop. Runs once per launch: makes sure the Android
@@ -236,6 +344,18 @@ function RootLayoutNav() {
             one is hidden here to avoid a duplicate title bar. */}
         <Stack.Screen name="modal" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>
+      {/* App lock gate (S8): a full-screen cover above the stack.
+          It only mounts on a protectable route (see
+          isProtectableRoute) and while the lock is on — the
+          welcome / onboarding flow is never gated. */}
+      {appLocked && appLockEnabled && isProtectableRoute(pathname) && (
+        <AppLockGate
+          onUnlocked={() => {
+            hasUnlockedRef.current = true;
+            setAppLocked(false);
+          }}
+        />
+      )}
     </ThemeProvider>
   );
 }

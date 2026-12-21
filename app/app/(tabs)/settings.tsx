@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Switch } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Switch, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { CONTENT } from '@/src/constants/Content';
@@ -30,6 +30,12 @@ import {
   exportEntries,
   type ExportFormat,
 } from '@/src/lib/exportEntries';
+import {
+  loadAppLockEnabled,
+  saveAppLockEnabled,
+  checkDeviceLock,
+  authenticate,
+} from '@/src/lib/appLock';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -42,6 +48,11 @@ export default function SettingsScreen() {
   const [storeBusy, setStoreBusy] = useState(false);
   const [reminderSettings, setReminderSettings] = useState<ReflectionReminderSettings | null>(null);
   const [remindersBusy, setRemindersBusy] = useState(false);
+  // App lock (S8). null while the stored setting is still loading —
+  // the toggle stays disabled until then, so it never shows the
+  // wrong state for a beat.
+  const [appLockEnabled, setAppLockEnabled] = useState<boolean | null>(null);
+  const [appLockBusy, setAppLockBusy] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   // How many entries the user has, for the honest empty state below.
   // null means the count itself could not be read — the buttons stay
@@ -53,6 +64,10 @@ export default function SettingsScreen() {
     loadReminderSettings().then(setReminderSettings).catch((e) => {
       console.error('Error loading reflection reminder settings:', e);
     });
+  }, []);
+
+  useEffect(() => {
+    loadAppLockEnabled().then(setAppLockEnabled).catch(() => setAppLockEnabled(false));
   }, []);
 
   useEffect(() => {
@@ -263,6 +278,65 @@ export default function SettingsScreen() {
     }
   };
 
+  // App lock (S8, 21 Dec 2026). FREE — the phone's own lock, never
+  // a PIN of the app's own. Turning it on is a small ceremony, on
+  // purpose:
+  // - First, check the phone actually has a lock. If it doesn't,
+  //   say so plainly and offer to open the phone settings — never
+  //   pretend the app is locked when it isn't. The toggle stays off.
+  // - Then ask for the lock once, before switching on. A lock the
+  //   user cannot pass is worse than no lock at all; a cancelled or
+  //   failed attempt simply leaves it off, with no fuss.
+  // Turning it off needs no challenge: if the app is open, the user
+  // already passed the lock (or never had it on). The gate itself
+  // re-reads the setting whenever the app returns from background
+  // (see app/_layout.tsx), so the change takes effect from the next
+  // time the app is left and reopened.
+  const handleAppLockToggle = async (value: boolean) => {
+    if (appLockBusy || appLockEnabled === null) return;
+    setAppLockBusy(true);
+    try {
+      if (value) {
+        const hasLock = await checkDeviceLock();
+        if (hasLock === null) {
+          Alert.alert(
+            CONTENT.settings.appLock.checkFailedTitle,
+            CONTENT.settings.appLock.checkFailedMessage,
+          );
+          return;
+        }
+        if (!hasLock) {
+          Alert.alert(
+            CONTENT.settings.appLock.noLockTitle,
+            CONTENT.settings.appLock.noLockMessage,
+            [
+              { text: CONTENT.settings.appLock.notNowButton, style: 'cancel' },
+              {
+                text: CONTENT.settings.appLock.openSettingsButton,
+                onPress: () => {
+                  Linking.openSettings().catch(() => {});
+                },
+              },
+            ],
+          );
+          return;
+        }
+        const ok = await authenticate();
+        if (!ok) return;
+        await saveAppLockEnabled(true);
+        setAppLockEnabled(true);
+      } else {
+        await saveAppLockEnabled(false);
+        setAppLockEnabled(false);
+      }
+    } catch (e) {
+      console.error('Error changing app lock setting:', e);
+      Alert.alert('Error', 'Could not change that setting. Please try again later.');
+    } finally {
+      setAppLockBusy(false);
+    }
+  };
+
   // Hours are picked with steppers (no new picker dependency). The
   // window must stay valid: From 0–22, To 1–23, and To always after
   // From — changing one clamps the other instead of allowing an
@@ -398,6 +472,31 @@ export default function SettingsScreen() {
               </Text>
             </>
           )}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Privacy</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
+          <View style={styles.row}>
+            <Text style={[styles.label, { color: colors.text }]}>{CONTENT.settings.appLock.title}</Text>
+            <Switch
+              value={appLockEnabled ?? false}
+              disabled={appLockEnabled === null || appLockBusy}
+              onValueChange={handleAppLockToggle}
+              accessibilityLabel="App lock"
+              accessibilityHint="Ask for your phone's PIN, pattern or fingerprint before Lighthouse opens"
+              trackColor={{ false: colors.border, true: colors.sage }}
+              thumbColor={colors.background}
+              ios_backgroundColor={colors.border}
+            />
+          </View>
+          <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
+            {CONTENT.settings.appLock.description}
+          </Text>
+          <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
+            {CONTENT.settings.appLock.honestyNote}
+          </Text>
         </View>
       </View>
 
