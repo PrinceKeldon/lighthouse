@@ -138,9 +138,11 @@ class LighthouseWidgetProvider : AppWidgetProvider() {
       if (rememberText != null) {
         // The Remember mechanic, on the home screen: one real thing
         // they wrote, with when they wrote it. No counts here — the
-        // words are the point.
+        // words are the point. The label comes from the payload
+        // (S7, localised); payloads composed before S7 fall back to
+        // the English label.
         views.setViewVisibility(R.id.widget_evidence_label, View.VISIBLE)
-        views.setTextViewText(R.id.widget_evidence_label, "REMEMBER")
+        views.setTextViewText(R.id.widget_evidence_label, payload?.optString("rememberLabel", "REMEMBER") ?: "REMEMBER")
         views.setViewVisibility(R.id.widget_evidence_text, View.VISIBLE)
         views.setTextViewText(R.id.widget_evidence_text, "“" + truncate(rememberText, 160) + "”")
         val rememberWhen = payload?.optString("rememberWhen", "")?.takeIf { it.isNotBlank() }
@@ -154,14 +156,15 @@ class LighthouseWidgetProvider : AppWidgetProvider() {
         // No Remember entry to surface, but there is real evidence for
         // today's Lighthouse: say so in human language, never as a
         // score. ("Recognised 5 times" is evidence, not a streak.)
+        // The label and the whole line come from the payload (S7,
+        // localised) — the native side never assembles a sentence,
+        // so it can never get the plural or the word order wrong.
         views.setViewVisibility(R.id.widget_evidence_label, View.VISIBLE)
-        views.setTextViewText(R.id.widget_evidence_label, "EVIDENCE")
+        views.setTextViewText(R.id.widget_evidence_label, payload?.optString("evidenceLabel", "EVIDENCE") ?: "EVIDENCE")
         views.setViewVisibility(R.id.widget_evidence_text, View.VISIBLE)
-        val times = if (evidenceCount == 1) "time" else "times"
-        views.setTextViewText(
-          R.id.widget_evidence_text,
-          lighthouseName + " — recognised " + evidenceCount + " " + times
-        )
+        val evidenceLine = payload?.optString("evidenceLine", "")?.takeIf { it.isNotBlank() }
+          ?: lighthouseName + " — recognised " + evidenceCount + " " + if (evidenceCount == 1) "time" else "times"
+        views.setTextViewText(R.id.widget_evidence_text, evidenceLine)
         views.setViewVisibility(R.id.widget_evidence_when, View.GONE)
       } else {
         views.setViewVisibility(R.id.widget_evidence_label, View.GONE)

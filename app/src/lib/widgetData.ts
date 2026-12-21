@@ -31,7 +31,7 @@
 
 import { Platform } from 'react-native';
 import { supabase } from '../api/supabase';
-import { CONTENT } from '../constants/Content';
+import { getContent, getLocale } from '@/src/lib/locale';
 import { formatRelativeTime } from '../constants/LighthouseTheme';
 import { pickLighthouseOfDay, type Lighthouse } from './lighthouseOfDay';
 import { setWidgetData, refreshWidget } from './widgetBridge';
@@ -45,7 +45,12 @@ export type WidgetPayload = {
   version: 1;
   /** Local date (YYYY-MM-DD) the payload was composed on. */
   date: string;
+  /** Stable English lighthouse name — the strength key. The widget
+   *  never displays this; it is only the evidence-line lookup key
+   *  on the JS side (the line itself is composed here, localised). */
   lighthouseName: string;
+  /** Localised display name, for the evidence line. */
+  lighthouseDisplayName: string;
   /** Today's reminder line (the Lighthouse of the day). */
   reminder: string;
   /** The shared reflection prompt ("Has there been a moment
@@ -60,6 +65,15 @@ export type WidgetPayload = {
   rememberWhen: string | null;
   /** Times today's Lighthouse has been recognised, or 0. */
   evidenceCount: number;
+  /** Localised widget labels (S7): the native provider renders
+   *  these, falling back to the English labels for payloads
+   *  composed before S7. */
+  rememberLabel: string;
+  evidenceLabel: string;
+  /** The full localised evidence line ("Courage — recognised 5
+   *  times"), composed here where the locale is known — the native
+   *  side renders it verbatim and never assembles a sentence. */
+  evidenceLine: string;
 };
 
 function localDateString(date: Date): string {
@@ -70,21 +84,29 @@ function localDateString(date: Date): string {
 }
 
 /** Pure composition — the same payload whether it comes from the
- *  Today screen's already-fetched values or from refreshWidgetData(). */
+ *  Today screen's already-fetched values or from refreshWidgetData().
+ *  Localised (S7): the reminder, prompt, relative time and labels
+ *  all follow the active locale at composition time. */
 export function buildWidgetPayload(
   lighthouse: Lighthouse,
   remember: WidgetRemember | null,
   evidenceCount: number
 ): WidgetPayload {
+  const content = getContent();
+  const locale = getLocale();
   return {
     version: 1,
     date: localDateString(new Date()),
     lighthouseName: lighthouse.name,
+    lighthouseDisplayName: lighthouse.displayName,
     reminder: lighthouse.reminder,
-    reflectionPrompt: CONTENT.today.reflectionPrompt,
+    reflectionPrompt: content.today.reflectionPrompt,
     rememberText: remember ? remember.text : null,
-    rememberWhen: remember ? formatRelativeTime(remember.created_at) : null,
+    rememberWhen: remember ? formatRelativeTime(remember.created_at, locale) : null,
     evidenceCount,
+    rememberLabel: content.widget.rememberLabel,
+    evidenceLabel: content.widget.evidenceLabel,
+    evidenceLine: content.widget.evidenceLine(lighthouse.displayName, evidenceCount),
   };
 }
 

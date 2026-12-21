@@ -61,7 +61,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
-import { CONTENT } from '@/src/constants/Content';
+import { getContent } from '@/src/lib/locale';
 import { reportError } from './errorReporting';
 
 export const LETTER_CHANNEL_ID = 'letters-to-tomorrow';
@@ -97,16 +97,29 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const MONTH_NAMES_DE = [
+  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+];
+
 /** "21 December 2026" — month names, no locale dependency, no
  *  surprises across devices. Used for return dates and written dates
- *  in the list and read views. */
-export function formatLetterDate(iso: string): string {
+ *  in the list and read views. German: "21. Dezember 2026" (day
+ *  with a dot, as German writes it). The `locale` parameter
+ *  defaults to English; callers pass the active locale (S7). */
+export function formatLetterDate(iso: string, locale: 'de' | 'en' = 'en'): string {
   const d = new Date(iso);
+  if (locale === 'de') {
+    return `${d.getDate()}. ${MONTH_NAMES_DE[d.getMonth()]} ${d.getFullYear()}`;
+  }
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** Short month name for the birthday / date steppers ("Dec"). */
-export function shortMonthName(monthIndex: number): string {
+/** Short month name for the birthday / date steppers ("Dec" / "Dez"). */
+export function shortMonthName(monthIndex: number, locale: 'de' | 'en' = 'en'): string {
+  if (locale === 'de') {
+    return ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][monthIndex];
+  }
   return MONTH_NAMES[monthIndex].slice(0, 3);
 }
 
@@ -219,12 +232,15 @@ async function saveLetters(letters: Letter[]): Promise<void> {
 }
 
 /** Create the Android channel (no-op on iOS). Must run before any
- *  letter notification is scheduled. */
+ *  letter notification is scheduled. The channel name follows the
+ *  active locale (S7); the same first-creation caveat as the
+ *  reminder channel applies (see reflectionReminders.ts). */
 export async function ensureLetterChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  const content = getContent();
   await Notifications.setNotificationChannelAsync(LETTER_CHANNEL_ID, {
-    name: 'Letters to Tomorrow',
-    description: 'One quiet prompt on the day a letter you wrote returns.',
+    name: content.letters.title,
+    description: content.letters.intro,
     importance: Notifications.AndroidImportance.LOW,
     sound: null,
     showBadge: false,
@@ -257,7 +273,10 @@ export async function scheduleLetterNotification(letter: Letter): Promise<string
     const identifier = await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Lighthouse',
-        body: CONTENT.letters.notificationBody,
+        // Localised at schedule time (S7): the body follows the
+        // language the app is in when the letter is written, not
+        // the language it happens to be in when the date arrives.
+        body: getContent().letters.notificationBody,
         data: { screen: 'letters', letterId: letter.id },
         // Quiet by construction: no sound, no badge. On Android the
         // channel (LOW, no sound) governs this; on iOS, sound: false.

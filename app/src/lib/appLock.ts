@@ -19,7 +19,7 @@
 
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { CONTENT } from '@/src/constants/Content';
+import { getContent } from '@/src/lib/locale';
 
 const ENABLED_KEY = 'lighthouse_app_lock_enabled';
 
@@ -80,10 +80,13 @@ export async function checkDeviceLock(): Promise<boolean | null> {
  */
 export async function authenticate(): Promise<boolean> {
   try {
+    // Localised at attempt time (S7): the OS dialog follows the
+    // language the app is in.
+    const copy = getContent().settings.appLock;
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: CONTENT.settings.appLock.promptMessage,
-      cancelLabel: 'Cancel',
-      fallbackLabel: 'Use phone PIN',
+      promptMessage: copy.promptMessage,
+      cancelLabel: copy.cancelLabel,
+      fallbackLabel: copy.fallbackLabel,
       disableDeviceFallback: false,
     });
     return result.success;

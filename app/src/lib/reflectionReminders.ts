@@ -40,6 +40,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
+import { getContent, getLocale, resolveLighthouseEntry } from '@/src/lib/locale';
 import { CONTENT } from '@/src/constants/Content';
 
 export const REMINDER_CHANNEL_ID = 'reflection-reminders';
@@ -109,22 +110,31 @@ function localDateString(date: Date): string {
  *  CONTENT.lighthouses[].reminder lines by day, so no new copy is needed
  *  and no server is involved. Same 2026-01-01 epoch as Today's
  *  "Lighthouse of the day", minus the install seed, so the line is the
- *  same for everyone on the same day. */
+ *  same for everyone on the same day. Localised (S7): the line is
+ *  resolved for the active locale at schedule time, so a German
+ *  device gets the German line in the notification. */
 export function reminderBodyForDate(date: Date): string {
-  const lighthouses = CONTENT.lighthouses as { reminder: string }[];
+  const lighthouses = CONTENT.lighthouses;
   const epoch = new Date('2026-01-01T00:00:00Z');
   const dayIndex = Math.floor((date.getTime() - epoch.getTime()) / (1000 * 60 * 60 * 24));
   const index = ((dayIndex % lighthouses.length) + lighthouses.length) % lighthouses.length;
-  return lighthouses[index].reminder;
+  return resolveLighthouseEntry(lighthouses[index], getLocale()).reminder;
 }
 
 /** Create the Android channel (no-op on iOS). Must run before the
- *  permission prompt on Android 13+, or the prompt never appears. */
+ *  permission prompt on Android 13+, or the prompt never appears.
+ *  The channel name is the one the user sees in system settings;
+ *  it follows the active locale (S7). Note the Android caveat that
+ *  channel settings only apply when the channel is first created —
+ *  a user who installed in English keeps the English channel name
+ *  in system settings until the channel is recreated; the
+ *  notification itself is always in the current language. */
 export async function ensureReminderChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  const content = getContent();
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-    name: 'Reflection reminders',
-    description: 'One quiet daily prompt to reflect, at a random time inside hours you choose.',
+    name: content.settings.reminders.title,
+    description: content.settings.reminders.description,
     importance: Notifications.AndroidImportance.LOW,
     sound: null,
     showBadge: false,

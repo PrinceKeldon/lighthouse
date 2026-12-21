@@ -86,15 +86,21 @@ export const LighthouseFonts = {
 /**
  * Formats an ISO timestamp into human-friendly relative time.
  *
- * Examples:
+ * Examples (en):
  * - earlier today
  * - yesterday
  * - 3 days ago
  * - 2 weeks ago
  * - 4 months ago
  * - 1 year ago
+ *
+ * German (de) equivalents: "heute", "gestern", "vor 3 Tagen",
+ * "vor 2 Wochen", "vor 4 Monaten", "vor 1 Jahr". The `locale`
+ * parameter defaults to English; callers pass the active locale
+ * (S7) — the strings come from here, not from the device, so the
+ * app's language choice wins over the OS language.
  */
-export function formatRelativeTime(dateString: string): string {
+export function formatRelativeTime(dateString: string, locale: 'de' | 'en' = 'en'): string {
   const then = new Date(dateString).getTime();
   const now = Date.now();
 
@@ -102,6 +108,22 @@ export function formatRelativeTime(dateString: string): string {
     0,
     Math.floor((now - then) / (1000 * 60 * 60 * 24))
   );
+
+  if (locale === 'de') {
+    if (days === 0) return 'heute';
+    if (days === 1) return 'gestern';
+    if (days < 7) return `vor ${days} Tagen`;
+    if (days < 30) {
+      const weeks = Math.round(days / 7);
+      return `vor ${weeks} ${weeks === 1 ? 'Woche' : 'Wochen'}`;
+    }
+    if (days < 365) {
+      const months = Math.round(days / 30);
+      return `vor ${months} ${months === 1 ? 'Monat' : 'Monaten'}`;
+    }
+    const years = Math.round(days / 365);
+    return `vor ${years} ${years === 1 ? 'Jahr' : 'Jahren'}`;
+  }
 
   if (days === 0) return 'earlier today';
 

@@ -49,6 +49,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { supabase } from '../api/supabase';
+import { getContent } from './locale';
 
 export type ExportFormat = 'text' | 'markdown' | 'pdf';
 
@@ -173,8 +174,11 @@ function strengthNamesFor(
 }
 
 function exportHeader(entryCount: number, exportedAt: Date): string {
-  const plural = entryCount === 1 ? 'entry' : 'entries';
-  return `Exported ${formatLocalDate(exportedAt.toISOString())} · ${entryCount} ${plural}`;
+  // Localised (S7): the file's own header follows the active
+  // locale. The date inside comes from formatLocalDate, which
+  // already follows the device locale.
+  const content = getContent();
+  return content.settings.export.exportedLine(entryCount, formatLocalDate(exportedAt.toISOString()));
 }
 
 function escapeHtml(text: string): string {
@@ -191,7 +195,7 @@ export function formatEntriesAsText(
   exportedAt: Date = new Date(),
 ): string {
   const strengthsById = new Map(strengths.map((s) => [s.id, s.name]));
-  const lines: string[] = ['My Lighthouse entries', exportHeader(entries.length, exportedAt), ''];
+  const lines: string[] = [getContent().settings.export.fileTitle, exportHeader(entries.length, exportedAt), ''];
   for (const entry of entries) {
     const names = strengthNamesFor(entry, strengthsById);
     lines.push(
@@ -211,7 +215,7 @@ export function formatEntriesAsMarkdown(
   exportedAt: Date = new Date(),
 ): string {
   const strengthsById = new Map(strengths.map((s) => [s.id, s.name]));
-  const lines: string[] = ['# My Lighthouse entries', '', exportHeader(entries.length, exportedAt), ''];
+  const lines: string[] = [`# ${getContent().settings.export.fileTitle}`, '', exportHeader(entries.length, exportedAt), ''];
   for (const entry of entries) {
     const names = strengthNamesFor(entry, strengthsById);
     lines.push(
@@ -249,7 +253,7 @@ h1 { font-size: 22px; margin-bottom: 4px; }
 article { margin-bottom: 28px; page-break-inside: avoid; }
 h2 { font-size: 14px; color: #555; margin-bottom: 6px; }
 p { white-space: pre-wrap; margin: 0; }
-</style></head><body><h1>My Lighthouse entries</h1><p class="header">${escapeHtml(exportHeader(entries.length, exportedAt))}</p>${articles}</body></html>`;
+</style></head><body><h1>${escapeHtml(getContent().settings.export.fileTitle)}</h1><p class="header">${escapeHtml(exportHeader(entries.length, exportedAt))}</p>${articles}</body></html>`;
 }
 
 // --- Share ---
