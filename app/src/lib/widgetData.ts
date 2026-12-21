@@ -31,6 +31,7 @@
 
 import { Platform } from 'react-native';
 import { supabase } from '../api/supabase';
+import { CONTENT } from '../constants/Content';
 import { formatRelativeTime } from '../constants/LighthouseTheme';
 import { pickLighthouseOfDay, type Lighthouse } from './lighthouseOfDay';
 import { setWidgetData, refreshWidget } from './widgetBridge';
@@ -47,6 +48,12 @@ export type WidgetPayload = {
   lighthouseName: string;
   /** Today's reminder line (the Lighthouse of the day). */
   reminder: string;
+  /** The shared reflection prompt ("Has there been a moment
+   *  recently…?") — S2: the Wood-2009 question belongs wherever the
+   *  affirmation appears, including the home screen. The widget
+   *  hides it when the field is absent (older payloads), so this is
+   *  backward compatible. */
+  reflectionPrompt: string;
   /** One real Remember entry, or null. */
   rememberText: string | null;
   /** Human "when" for the Remember entry, or null. */
@@ -74,6 +81,7 @@ export function buildWidgetPayload(
     date: localDateString(new Date()),
     lighthouseName: lighthouse.name,
     reminder: lighthouse.reminder,
+    reflectionPrompt: CONTENT.today.reflectionPrompt,
     rememberText: remember ? remember.text : null,
     rememberWhen: remember ? formatRelativeTime(remember.created_at) : null,
     evidenceCount,

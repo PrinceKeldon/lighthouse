@@ -119,6 +119,18 @@ class LighthouseWidgetProvider : AppWidgetProvider() {
         ?: context.getString(R.string.lighthouse_widget_empty)
       views.setTextViewText(R.id.widget_reminder, reminder)
 
+      // S2: the shared reflection prompt, attached to the affirmation
+      // wherever it appears — including the home screen. Hidden when
+      // the field is absent (payloads composed before this was added),
+      // so old payloads keep rendering exactly as before.
+      val reflectionPrompt = payload?.optString("reflectionPrompt", "")?.takeIf { it.isNotBlank() }
+      if (reflectionPrompt != null) {
+        views.setViewVisibility(R.id.widget_reflection_prompt, View.VISIBLE)
+        views.setTextViewText(R.id.widget_reflection_prompt, reflectionPrompt)
+      } else {
+        views.setViewVisibility(R.id.widget_reflection_prompt, View.GONE)
+      }
+
       val rememberText = payload?.optString("rememberText", "")?.takeIf { it.isNotBlank() }
       val evidenceCount = payload?.optInt("evidenceCount", 0) ?: 0
       val lighthouseName = payload?.optString("lighthouseName", "") ?: ""
@@ -267,6 +279,17 @@ const LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
         android:textColor="#2F3A45"
         android:fontFamily="serif"
         android:maxLines="3"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/widget_reflection_prompt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textSize="13sp"
+        android:textColor="#7D7D7D"
+        android:textStyle="italic"
+        android:maxLines="2"
         android:ellipsize="end" />
 
     <TextView
