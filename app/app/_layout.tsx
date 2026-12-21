@@ -31,6 +31,13 @@ import { initErrorReporting, reportError } from '@/src/lib/errorReporting';
 // widget shows today, not last week. Skips silently before a session
 // exists; Today refreshes after onboarding.
 import { refreshWidgetData } from '@/src/lib/widgetData';
+// Letters to Tomorrow (S4): launch upkeep for the return prompts —
+// re-schedule any the OS dropped — and the channel they fire on.
+// Letters never touch the widget payload.
+import {
+  ensureLetterChannel,
+  refreshLetterSchedules,
+} from '@/src/lib/letters';
 
 initErrorReporting();
 
@@ -115,6 +122,17 @@ function RootLayoutNav() {
     refreshReminderSchedule().catch((e) =>
       reportError(e, 'reminder-schedule'),
     );
+    // Letters to Tomorrow (S4): make sure the return-prompt channel
+    // exists and any waiting letter's prompt is still scheduled with
+    // the OS. Runs after the reminder refresh; the reminder's cancel
+    // is targeted at its own identifier (see reflectionReminders.ts),
+    // so the two quiet loops cannot cancel each other.
+    ensureLetterChannel().catch((e) =>
+      reportError(e, 'letter-channel'),
+    );
+    refreshLetterSchedules().catch((e) =>
+      reportError(e, 'letter-schedule'),
+    );
     refreshWidgetData().catch((e) =>
       reportError(e, 'widget-refresh'),
     );
@@ -123,11 +141,25 @@ function RootLayoutNav() {
     if (lastResponse?.notification.request.content.data?.screen === 'today') {
       Notifications.clearLastNotificationResponse();
     }
+    // A tapped letter notification, on a cold start, is cleared the
+    // same way: the welcome → onboarding → tabs boot flow already
+    // lands an onboarded user on Today, and the Letters card there
+    // shows the arrived letter. Forcing a replace would fight the
+    // welcome redirect below. (Warm state is different — see the
+    // listener, which navigates straight to /letters.)
+    if (lastResponse?.notification.request.content.data?.screen === 'letters') {
+      Notifications.clearLastNotificationResponse();
+    }
 
     const subscription = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         if (response.notification.request.content.data?.screen === 'today') {
           router.replace('/(tabs)');
+        }
+        // A tapped letter notification, while the app is already
+        // running, opens the letters screen directly.
+        if (response.notification.request.content.data?.screen === 'letters') {
+          router.push('/letters');
         }
       },
     );
@@ -180,6 +212,20 @@ function RootLayoutNav() {
           name="terms"
           options={{
             title: 'Terms of Service',
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.oceanAccent,
+            headerTitleStyle: { color: colors.text, fontFamily: LighthouseFonts.headingMedium },
+            headerShadowVisible: false,
+          }}
+        />
+        {/* Letters to Tomorrow (S4): a stack screen, not a tab — the
+            tab bar stays Today / Strengths / Settings. Reached from
+            the Letters card on Today and from a tapped return
+            notification. */}
+        <Stack.Screen
+          name="letters"
+          options={{
+            title: 'Letters to Tomorrow',
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.oceanAccent,
             headerTitleStyle: { color: colors.text, fontFamily: LighthouseFonts.headingMedium },

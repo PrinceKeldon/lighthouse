@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, ActivityIndicator, Animated, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts, formatRelativeTime } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useEntries } from '@/src/hooks/useEntries';
@@ -9,11 +10,17 @@ import { LighthouseMark } from '@/src/components/LighthouseMark';
 // verbatim) so Today and the home-screen widget cannot drift apart.
 import { pickLighthouseOfDay, type Lighthouse } from '@/src/lib/lighthouseOfDay';
 import { buildWidgetPayload, writeWidgetPayload } from '@/src/lib/widgetData';
+// Letters to Tomorrow (S4): the Today card shows counts only — never
+// letter text — and links to the letters screen. Counts refresh when
+// the screen regains focus (returning from /letters), not just on
+// mount, so a letter just written or read is reflected at once.
+import { loadLetters, isLetterReturned } from '@/src/lib/letters';
 import { CONTENT } from '@/src/constants/Content';
 
 type RememberEntry = { text: string; createdAt: string };
 
 export default function TodayScreen() {
+  const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
 
@@ -30,6 +37,24 @@ export default function TodayScreen() {
   const [evidenceCount, setEvidenceCount] = useState(0);
   const [visitCount, setVisitCount] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  // Letters to Tomorrow (S4): counts only — waiting vs arrived. The
+  // card never shows letter text, and a null summary means "not
+  // loaded yet", not "no letters".
+  const [letterSummary, setLetterSummary] = useState<{ waiting: number; arrived: number } | null>(null);
+
+  const loadLetterSummary = useCallback(async () => {
+    const letters = await loadLetters();
+    setLetterSummary({
+      waiting: letters.filter((l) => !isLetterReturned(l)).length,
+      arrived: letters.filter((l) => isLetterReturned(l)).length,
+    });
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadLetterSummary();
+    }, [loadLetterSummary]),
+  );
 
   const { createEntry, findOrCreateStrength, getStrengths, getRememberEntry } = useEntries();
 
@@ -270,6 +295,37 @@ export default function TodayScreen() {
             </View>
           )}
 
+          {/* Letters to Tomorrow (S4): one quiet card, no restructuring
+              of the tabs. Counts only — never letter text — and a
+              single way in. When there are no letters yet it is an
+              invitation, not an empty state to fix. */}
+          {letterSummary !== null && (
+            <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{CONTENT.letters.title}</Text>
+              <Text style={[styles.lettersText, { color: colors.text }]}>
+                {letterSummary.waiting === 0 && letterSummary.arrived === 0
+                  ? CONTENT.letters.noLetters
+                  : CONTENT.letters.countLine(letterSummary.waiting, letterSummary.arrived)}
+              </Text>
+              <Pressable
+                style={[styles.lettersButton, { borderColor: colors.oceanAccent }]}
+                onPress={() => router.push('/letters')}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  letterSummary.waiting === 0 && letterSummary.arrived === 0
+                    ? CONTENT.letters.writeButton
+                    : CONTENT.letters.openButton
+                }
+              >
+                <Text style={[styles.lettersButtonText, { color: colors.oceanAccent }]}>
+                  {letterSummary.waiting === 0 && letterSummary.arrived === 0
+                    ? CONTENT.letters.writeButton
+                    : CONTENT.letters.openButton}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
           {visitCount !== null && (
             <View style={styles.footer}>
               <View style={[styles.footerRule, { backgroundColor: colors.border }]} />
@@ -419,6 +475,22 @@ const styles = StyleSheet.create({
   stars: {
     fontSize: 18,
     letterSpacing: 3,
+  },
+  lettersText: {
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 14,
+  },
+  lettersButton: {
+    borderWidth: 1,
+    paddingVertical: 11,
+    paddingHorizontal: 24,
+    borderRadius: LighthouseRadii.pill,
+    alignSelf: 'flex-start',
+  },
+  lettersButtonText: {
+    fontSize: 15,
+    fontWeight: '500',
   },
   footer: {
     width: '100%',
