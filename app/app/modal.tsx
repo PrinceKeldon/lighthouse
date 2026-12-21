@@ -2,12 +2,11 @@ import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CONTENT } from '@/src/constants/Content';
+import { type Lighthouse } from '@/src/lib/lighthouseOfDay';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useEntries } from '@/src/hooks/useEntries';
 import { LighthouseMark } from '@/src/components/LighthouseMark';
-
-type Lighthouse = { name: string; reminder: string; reflection: string };
 
 // Explore Lighthouses — lite version.
 // A curated doorway into the existing Strength/Entry mechanic, not a new
@@ -20,6 +19,10 @@ export default function ExploreLighthousesScreen() {
   const { createEntry, findOrCreateStrength, getEntriesForStrength } = useEntries();
 
   const [selected, setSelected] = useState<Lighthouse | null>(null);
+  // Same "too big to believe today?" affordance as the Today screen:
+  // plain component state, never stored, never tracked. Reset whenever
+  // a different lighthouse is opened.
+  const [showingSmaller, setShowingSmaller] = useState(false);
   const detailScrollRef = useRef<ScrollView>(null);
   const [recentEntry, setRecentEntry] = useState<string | null>(null);
   const [evidenceCount, setEvidenceCount] = useState(0);
@@ -30,6 +33,7 @@ export default function ExploreLighthousesScreen() {
 
   const openLighthouse = useCallback(async (lighthouse: Lighthouse) => {
     setSelected(lighthouse);
+    setShowingSmaller(false);
     setReflectionText('');
     setSaved(false);
     setLoadingDetail(true);
@@ -102,8 +106,22 @@ export default function ExploreLighthousesScreen() {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
           <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>Today's Reminder</Text>
           <Text style={[styles.reminderText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
-            "{selected.reminder}"
+            "{showingSmaller ? selected.smaller : selected.reminder}"
           </Text>
+          {/* The per-lighthouse reflection question below does the same
+              job here as the shared prompt does on Today — evidence
+              first, claim second — so no second prompt is attached. */}
+          <Pressable
+            style={styles.tooBigButton}
+            onPress={() => setShowingSmaller((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            hitSlop={8}
+          >
+            <Text style={[styles.tooBigText, { color: colors.secondaryText }]}>
+              {showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            </Text>
+          </Pressable>
         </View>
 
         {loadingDetail ? (
@@ -294,6 +312,16 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 28,
     textAlign: 'center',
+  },
+  tooBigButton: {
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginTop: 12,
+  },
+  tooBigText: {
+    fontSize: 14,
+    fontStyle: 'italic',
   },
   rememberText: {
     fontSize: 18,
