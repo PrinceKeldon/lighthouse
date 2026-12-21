@@ -21,8 +21,8 @@
 //     the insert with encryptEntryForStorage(text), and store the
 //     returned version alongside it.
 //   Read: useEntries.getEntriesForStrength / getRecentEntries /
-//     getRememberEntry — pass each returned row through
-//     decryptEntryFromStorage(value, version).
+//     getRememberEntry / getEntriesForPatterns — pass each returned
+//     row through decryptEntryFromStorage(value, version).
 //
 // Why the client does NOT encrypt here: the keys must never reach
 // the client. Encryption happens server-side, inside SECURITY DEFINER

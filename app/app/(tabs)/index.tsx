@@ -14,6 +14,11 @@ import { buildWidgetPayload, writeWidgetPayload } from '@/src/lib/widgetData';
 // letter text — and links to the letters screen. Counts refresh when
 // the screen regains focus (returning from /letters), not just on
 // mount, so a letter just written or read is reflected at once.
+// Remember+ (S3): local pattern resurfacing — pure computation over
+// entries already fetched, in src/lib/rememberPlus.ts. No AI, no
+// server, no notification; a quiet card under Remember, rendered
+// only when there is a pattern or a resurface to show.
+import { computeStrengthPattern, pickResurfaceEntry, type StrengthPattern } from '@/src/lib/rememberPlus';
 import { loadLetters, isLetterReturned } from '@/src/lib/letters';
 import { CONTENT } from '@/src/constants/Content';
 
@@ -37,6 +42,14 @@ export default function TodayScreen() {
   const [evidenceCount, setEvidenceCount] = useState(0);
   const [visitCount, setVisitCount] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  // Remember+ (S3): null means "not loaded yet", not "nothing to
+  // say". { pattern: null, resurface: null } means loaded and
+  // silent — too little data to state a pattern honestly — and the
+  // card renders nothing at all in that case.
+  const [rememberPlus, setRememberPlus] = useState<{
+    pattern: StrengthPattern | null;
+    resurface: RememberEntry | null;
+  } | null>(null);
   // Letters to Tomorrow (S4): counts only — waiting vs arrived. The
   // card never shows letter text, and a null summary means "not
   // loaded yet", not "no letters".
@@ -56,7 +69,7 @@ export default function TodayScreen() {
     }, [loadLetterSummary]),
   );
 
-  const { createEntry, findOrCreateStrength, getStrengths, getRememberEntry } = useEntries();
+  const { createEntry, findOrCreateStrength, getStrengths, getRememberEntry, getEntriesForPatterns } = useEntries();
 
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(8)).current;
@@ -74,6 +87,24 @@ export default function TodayScreen() {
     const count = match?.count ?? 0;
     setEvidenceCount(count);
 
+    // Remember+ (S3): patterns computed on the device from the
+    // entries just fetched — the monthly strength pattern and one
+    // resurface from about six months back, excluding the entry the
+    // Remember card already shows. Either may be null; both null
+    // means the card stays silent.
+    const patternEntries = await getEntriesForPatterns();
+    const resurface = pickResurfaceEntry(
+      patternEntries,
+      entry ? entry.created_at : null,
+    );
+    setRememberPlus({
+      pattern: computeStrengthPattern(
+        patternEntries,
+        strengths as { id: string; name: string }[],
+      ),
+      resurface: resurface ? { text: resurface.text, createdAt: resurface.created_at } : null,
+    });
+
     // Home-screen widget (sure-sell #1): push the same values this
     // screen just fetched — no extra queries. The widget shows today's
     // reminder plus this Remember entry / evidence count. Runs after a
@@ -85,7 +116,7 @@ export default function TodayScreen() {
         count
       )
     );
-  }, [getRememberEntry, getStrengths]);
+  }, [getRememberEntry, getStrengths, getEntriesForPatterns]);
 
   useEffect(() => {
     async function setupToday() {
@@ -280,6 +311,35 @@ export default function TodayScreen() {
             </View>
           )}
 
+          {/* Remember+ (S3): one quiet card directly under Remember.
+              It renders only when there is a pattern or a resurface
+              to show — a new user, or one entry, sees nothing at all
+              rather than an empty state. No interruption, no
+              notification, no badge, no score. */}
+          {rememberPlus && (rememberPlus.pattern || rememberPlus.resurface) && (
+            <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{CONTENT.rememberPlus.title}</Text>
+              {rememberPlus.pattern && (
+                <Text style={[styles.rememberPlusPattern, { color: colors.text }]}>
+                  {CONTENT.rememberPlus.patternLine(rememberPlus.pattern.strengthName, rememberPlus.pattern.count)}
+                </Text>
+              )}
+              {rememberPlus.pattern && rememberPlus.resurface && (
+                <View style={[styles.rememberPlusRule, { backgroundColor: colors.border }]} />
+              )}
+              {rememberPlus.resurface && (
+                <View>
+                  <Text style={[styles.rememberPlusLead, { color: colors.secondaryText }]}>
+                    {CONTENT.rememberPlus.resurfaceLead(formatRelativeTime(rememberPlus.resurface.createdAt))}
+                  </Text>
+                  <Text style={[styles.rememberText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
+                    "{rememberPlus.resurface.text}"
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
           {evidenceCount > 0 && (
             <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
               <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Evidence</Text>
@@ -463,6 +523,20 @@ const styles = StyleSheet.create({
   },
   rememberWhen: {
     fontSize: 13,
+  },
+  rememberPlusPattern: {
+    fontSize: 17,
+    lineHeight: 25,
+  },
+  rememberPlusRule: {
+    width: '40%',
+    height: StyleSheet.hairlineWidth,
+    alignSelf: 'center',
+    marginVertical: 16,
+  },
+  rememberPlusLead: {
+    fontSize: 14,
+    marginBottom: 8,
   },
   evidenceName: {
     fontSize: 20,

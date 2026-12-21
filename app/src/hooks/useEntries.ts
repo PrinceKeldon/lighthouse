@@ -167,6 +167,37 @@ export function useEntries() {
     }
   }, []);
 
+  // Remember+ (S3): the raw entries the local pattern computation
+  // runs over — text, date and strength tags together. One read of
+  // the entries table the app already fetches: the union of the
+  // columns getRecentEntries (text, created_at) and getStrengths
+  // (strength_tags) already select. No new table, no new RPC, no
+  // new endpoint; the counting and date-matching happen on the
+  // device, in src/lib/rememberPlus.ts. Phase 2 note: when
+  // field-level encryption lands, returned text must go through
+  // decryptEntryFromStorage like the other read paths.
+  const getEntriesForPatterns = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('entries')
+        .select('text, created_at, strength_tags')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as { text: string; created_at: string; strength_tags: string[] }[];
+    } catch (e) {
+      console.error('Fetch entries for patterns error:', e);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const getRecentEntries = useCallback(async (limit = 5) => {
     setLoading(true);
     try {
@@ -190,5 +221,5 @@ export function useEntries() {
     }
   }, []);
 
-  return { createEntry, getStrengths, findOrCreateStrength, getEntriesForStrength, getRememberEntry, getRecentEntries, loading };
+  return { createEntry, getStrengths, findOrCreateStrength, getEntriesForStrength, getRememberEntry, getEntriesForPatterns, getRecentEntries, loading };
 }
