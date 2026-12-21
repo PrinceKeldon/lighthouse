@@ -1,6 +1,30 @@
+// All user-facing affirmation copy lives here, in one place — no
+// affirmation strings are hardcoded in screens. Screens read
+// CONTENT.lighthouses (via pickLighthouseOfDay) and CONTENT.today.
+//
+// Believability rule (Wood, Perunovic & Lee 2009; see
+// docs/15-believable-affirmations-s2.md): affirmations must be
+// specific, not global, and inside the reader's latitude of
+// acceptance — no grand absolutist claims ("always", "everything",
+// "every day"). When a line is too big to believe on a hard day,
+// each lighthouse carries a pre-written `smaller` variant: a
+// smaller, truer version of the same line, never a bigger claim,
+// never generated on the fly.
+//
+// i18n note (S7, German library, is a later item): German variants
+// belong here too, as parallel fields per lighthouse (e.g.
+// `reminderDe`, `smallerDe`, `reflectionDe`) with the screens
+// reading the active locale's field and falling back to English.
+// Do not split affirmation text across screens or locales files.
 export const CONTENT = {
   today: {
     reflectionPrompt: "Has there been a moment recently that reminds you this might already be true?",
+    // "Too big to believe today?" — the quiet control on the Today
+    // screen (and Explore detail) that swaps the reminder for the
+    // lighthouse's pre-written `smaller` variant. One tap, no guilt,
+    // no tracking: it is plain component state, never stored.
+    tooBigLabel: 'Too big to believe today?',
+    backToFirstLabel: 'Back to the first line',
   },
   onboarding: {
     prompt: "What's one thing you've done, even once, that you're quietly proud of?",
@@ -53,53 +77,63 @@ export const CONTENT = {
   lighthouses: [
     {
       name: 'Hope',
-      reminder: 'There is still light ahead.',
+      reminder: "You've found your way through dark days before.",
       reflection: "What's kept you moving forward, even a little?",
+      smaller: 'You got through yesterday.',
     },
     {
       name: 'Rest',
       reminder: "You don't have to earn stillness.",
       reflection: 'What would it feel like to stop, just for a moment?',
+      smaller: 'Even one quiet breath counts.',
     },
     {
       name: 'Beginning Again',
-      reminder: 'Every day is a new beginning.',
+      reminder: 'Today can be a beginning, even a small one.',
       reflection: 'When have you started over before?',
+      smaller: 'A beginning can be one small step.',
     },
     {
       name: 'Self Worth',
       reminder: "Your worth isn't something you earn.",
       reflection: "What's something about you that doesn't depend on what you do?",
+      smaller: "You don't have to prove anything right now.",
     },
     {
       name: 'Quiet Courage',
       reminder: "Courage isn't always loud.",
       reflection: 'When did you quietly keep going, even when no one noticed?',
+      smaller: 'Quietly keeping going counts too.',
     },
     {
       name: 'Peace',
-      reminder: 'Nothing needs solving right now.',
+      reminder: 'Not everything needs solving right now.',
       reflection: 'What would it feel like to set this down for a moment?',
+      smaller: "This one moment doesn't need an answer.",
     },
     {
       name: 'Love',
-      reminder: 'Start with love, again and again.',
+      reminder: 'Start with love, even a little.',
       reflection: 'Who or what have you loved well, even imperfectly?',
+      smaller: 'One kind thought is a start.',
     },
     {
       name: 'Growth',
-      reminder: 'Little by little, you grow.',
+      reminder: "Little by little, you've grown.",
       reflection: "What's different about you now than a year ago?",
+      smaller: 'One small change is still growth.',
     },
     {
       name: 'Let Go',
-      reminder: 'Release what no longer serves you.',
+      reminder: 'You can set something down, even for a moment.',
       reflection: 'Is there something you\'ve been carrying that you could set down?',
+      smaller: 'You can pause carrying it, just for now.',
     },
     {
       name: 'Gratitude',
-      reminder: "Notice the good that's already here.",
+      reminder: 'Notice one small good thing, already here.',
       reflection: "What's something ordinary today that you're glad happened?",
+      smaller: 'Something ordinary today went alright.',
     },
   ],
 };
