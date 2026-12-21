@@ -89,6 +89,28 @@ export const CONTENT = {
       permissionDeniedMessage:
         'To get a daily reflection prompt, turn notifications on for Lighthouse in your phone settings. Nothing else will ever be sent.',
     },
+    // Export as a trust signal (S6, 21 Dec 2026). FREE — not a Plus
+    // feature: the point is that the user can leave with their words.
+    // Copy stays inside what the code actually does (ADR-004): the
+    // file is built on this phone and leaves it only through the
+    // share sheet the user picks — nothing is uploaded by the export
+    // itself, and nothing here claims encryption that Phase 2 has
+    // not built yet.
+    export: {
+      title: 'Your entries',
+      description:
+        'Your words belong to you. Export everything you have written — plain text, Markdown or PDF — and send it wherever you choose. The file is made on this phone and leaves it only through the share sheet you pick. Nothing is uploaded anywhere.',
+      textButton: 'Export as plain text',
+      markdownButton: 'Export as Markdown',
+      pdfButton: 'Export as PDF',
+      emptyNote: 'Nothing to export yet — you haven’t written any entries. When you do, they’ll be here to take with you.',
+      emptyTitle: 'Nothing to export yet',
+      emptyMessage: 'You haven’t written any entries. When you do, they’ll be here to take with you.',
+      unavailableTitle: 'Sharing isn’t available',
+      unavailableMessage: 'This device can’t open a share sheet, so there’s nowhere to send the file.',
+      errorTitle: 'Couldn’t export',
+      errorMessage: 'Your entries couldn’t be exported right now. Nothing was sent anywhere. Please try again later.',
+    },
   },
   // Letters to Tomorrow (S4, 21 Dec 2026). All letter copy lives here,
   // with the rest of the app's copy — no letter strings hardcoded in

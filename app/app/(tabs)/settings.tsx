@@ -25,6 +25,11 @@ import {
   cancelReminderSchedule,
   type ReflectionReminderSettings,
 } from '@/src/lib/reflectionReminders';
+import {
+  countOwnEntries,
+  exportEntries,
+  type ExportFormat,
+} from '@/src/lib/exportEntries';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -37,6 +42,12 @@ export default function SettingsScreen() {
   const [storeBusy, setStoreBusy] = useState(false);
   const [reminderSettings, setReminderSettings] = useState<ReflectionReminderSettings | null>(null);
   const [remindersBusy, setRemindersBusy] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  // How many entries the user has, for the honest empty state below.
+  // null means the count itself could not be read — the buttons stay
+  // visible and the export attempt reports the real failure, rather
+  // than the screen claiming there is nothing to export.
+  const [entryCount, setEntryCount] = useState<number | null>(null);
 
   useEffect(() => {
     loadReminderSettings().then(setReminderSettings).catch((e) => {
@@ -52,6 +63,47 @@ export default function SettingsScreen() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    countOwnEntries().then(setEntryCount).catch(() => {
+      // Null stays null: the buttons stay visible, see above.
+    });
+  }, []);
+
+  // Export as a trust signal (S6). Free, one tap per format, no tier
+  // check — the point is the user can leave with their words. On
+  // success nothing is shown: no celebration, no badge. One tap,
+  // share sheet, done.
+  const handleExportPress = async (format: ExportFormat) => {
+    if (exportBusy) return;
+    setExportBusy(true);
+    try {
+      const result = await exportEntries(format);
+      if (result.ok) {
+        // Keep the empty state truthful if this was the last export
+        // before a deletion elsewhere — re-reading is cheap.
+        countOwnEntries().then(setEntryCount).catch(() => {});
+      } else if (result.reason === 'no-entries') {
+        Alert.alert(
+          CONTENT.settings.export.emptyTitle,
+          CONTENT.settings.export.emptyMessage,
+        );
+      } else {
+        Alert.alert(
+          CONTENT.settings.export.unavailableTitle,
+          CONTENT.settings.export.unavailableMessage,
+        );
+      }
+    } catch (e) {
+      reportError(e, 'export-entries');
+      Alert.alert(
+        CONTENT.settings.export.errorTitle,
+        CONTENT.settings.export.errorMessage,
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  };
 
   const handleSupportPress = async () => {
     // The purchase flow goes through the subscription service
@@ -410,6 +462,59 @@ export default function SettingsScreen() {
         </Text>
       </View>
 
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{CONTENT.settings.export.title}</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
+          <Text style={[styles.exportDescription, { color: colors.secondaryText }]}>
+            {CONTENT.settings.export.description}
+          </Text>
+          {entryCount === 0 ? (
+            <Text style={[styles.exportDescription, { color: colors.secondaryText }]}>
+              {CONTENT.settings.export.emptyNote}
+            </Text>
+          ) : (
+            <>
+              <Pressable
+                style={[styles.secondaryButton, { borderColor: colors.border, opacity: exportBusy ? 0.5 : 1 }]}
+                onPress={() => handleExportPress('text')}
+                disabled={exportBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Export entries as plain text"
+                accessibilityHint="Opens the share sheet with all your entries as a text file"
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+                  {CONTENT.settings.export.textButton}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.secondaryButton, { borderColor: colors.border, opacity: exportBusy ? 0.5 : 1 }]}
+                onPress={() => handleExportPress('markdown')}
+                disabled={exportBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Export entries as Markdown"
+                accessibilityHint="Opens the share sheet with all your entries as a Markdown file"
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+                  {CONTENT.settings.export.markdownButton}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.secondaryButton, { borderColor: colors.border, opacity: exportBusy ? 0.5 : 1, marginBottom: 6 }]}
+                onPress={() => handleExportPress('pdf')}
+                disabled={exportBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Export entries as PDF"
+                accessibilityHint="Opens the share sheet with all your entries as a PDF file"
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+                  {CONTENT.settings.export.pdfButton}
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </View>
+
       <View style={[styles.section, { marginTop: 20, marginBottom: 0 }]}>
         <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Danger Zone</Text>
         <Pressable
@@ -488,6 +593,13 @@ const styles = StyleSheet.create({
     opacity: 0.8,
     paddingHorizontal: 12,
     paddingBottom: 12,
+  },
+  exportDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   stepper: {
     flexDirection: 'row',
