@@ -8,7 +8,10 @@
     "scheme": "lighthouse",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Lighthouse uses Face ID to unlock the app when you turn on App lock in Settings."
+      }
     },
     "android": {
       "package": "tech.keldon.lighthouse",
