@@ -201,6 +201,17 @@ export async function cancelReminderSchedule(): Promise<void> {
   await SecureStore.deleteItemAsync(SCHEDULED_ID_KEY);
 }
 
+/** Delete every locally stored reminder setting — used by account
+ *  deletion (src/lib/accountDeletion.ts). The scheduled notification
+ *  itself is cancelled by cancelReminderSchedule(); this removes the
+ *  stored preferences so nothing can be re-scheduled after the
+ *  account is gone. */
+export async function clearReminderLocalData(): Promise<void> {
+  await SecureStore.deleteItemAsync(SETTINGS_KEY);
+  await SecureStore.deleteItemAsync(ROLLED_ON_KEY);
+  await SecureStore.deleteItemAsync(SCHEDULED_ID_KEY);
+}
+
 /** Daily upkeep, called on every app launch and after any settings
  *  change. If reminders are off, make sure nothing is scheduled. If
  *  they're on, re-roll the time whenever the stored roll is stale

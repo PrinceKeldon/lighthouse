@@ -33,7 +33,7 @@ import { Platform } from 'react-native';
 import { supabase } from '../api/supabase';
 import { formatRelativeTime } from '../constants/LighthouseTheme';
 import { pickLighthouseOfDay, type Lighthouse } from './lighthouseOfDay';
-import { setWidgetData } from './widgetBridge';
+import { setWidgetData, refreshWidget } from './widgetBridge';
 
 export type WidgetRemember = {
   text: string;
@@ -85,6 +85,19 @@ export function buildWidgetPayload(
 export async function writeWidgetPayload(payload: WidgetPayload): Promise<void> {
   if (Platform.OS !== 'android') return;
   await setWidgetData(JSON.stringify(payload));
+}
+
+/** Clear the widget's stored payload — used by account deletion
+ *  (src/lib/accountDeletion.ts). An empty JSON object makes the
+ *  provider fall back to its placeholder text and hide the evidence
+ *  views, so no entry text survives on the home screen after the
+ *  account is gone. The payload is device-local SharedPreferences;
+ *  deleting the account server-side does not touch it, so the app
+ *  must clear it explicitly. */
+export async function clearWidgetData(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await setWidgetData('{}');
+  await refreshWidget();
 }
 
 /** Full refresh: fetch fresh evidence and push it. Called on app

@@ -6,6 +6,16 @@ import { CONTENT } from '@/src/constants/Content';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { supabase } from '@/src/api/supabase';
+import { clearLocalDataOnDelete } from '@/src/lib/accountDeletion';
+import { reportError } from '@/src/lib/errorReporting';
+import {
+  fetchSubscriptionTier,
+  openManageSubscription,
+  purchaseProduct,
+  restorePurchases,
+  SUBSCRIPTION_PRODUCTS,
+  type SubscriptionTier,
+} from '@/src/lib/subscriptions';
 import {
   loadReminderSettings,
   saveReminderSettings,
@@ -21,9 +31,10 @@ export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
-  const [tier, setTier] = useState<'free' | 'plus' | 'founding_supporter'>('free');
+  const [tier, setTier] = useState<SubscriptionTier>('free');
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [storeBusy, setStoreBusy] = useState(false);
   const [reminderSettings, setReminderSettings] = useState<ReflectionReminderSettings | null>(null);
   const [remindersBusy, setRemindersBusy] = useState(false);
 
@@ -34,37 +45,94 @@ export default function SettingsScreen() {
   }, []);
 
   useEffect(() => {
-    async function fetchTier() {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        const { data, error } = await supabase
-          .from('subscriptions')
-          .select('tier')
-          .eq('user_id', user.id)
-          .single();
-
-        if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows found
-        if (data) setTier((data as { tier: 'free' | 'plus' | 'founding_supporter' }).tier);
-      } catch (e) {
-        console.error('Error fetching tier:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchTier();
+    fetchSubscriptionTier()
+      .then(setTier)
+      .catch((e) => {
+        reportError(e, 'fetch-tier');
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const handleSupportPress = async () => {
-    // Purchase flow is not yet wired to a live App Store/Play Store
-    // product (tracked in 12-roadmap.md's Release Gate). This is
-    // intentionally honest rather than simulating a fake purchase —
-    // per ADR-002, nothing about pricing should ever feel unclear.
-    Alert.alert(
-      'Support Lighthouse',
-      "This is almost ready. We'll let you know the moment it's here."
-    );
+    // The purchase flow goes through the subscription service
+    // (src/lib/subscriptions.ts). No store is registered yet, so this
+    // honestly answers "not available yet" — never a fake checkout,
+    // never a price shown as if it could be charged. The day a store
+    // is registered, this same button starts the real purchase of the
+    // yearly plan; the monthly plan and Founding Supporter are offered
+    // alongside it in the store sheet, not chosen for the user here.
+    if (storeBusy) return;
+    setStoreBusy(true);
+    try {
+      const yearly = SUBSCRIPTION_PRODUCTS.find((p) => p.id === 'lighthouse_plus_yearly')!;
+      const result = await purchaseProduct(yearly.id);
+      if (!result.ok && result.code === 'STORE_NOT_CONFIGURED') {
+        Alert.alert(
+          CONTENT.settings.subscription.notAvailableTitle,
+          CONTENT.settings.subscription.notAvailableMessage,
+        );
+      } else if (!result.ok && result.code === 'USER_CANCELLED') {
+        // The user changed their mind in the store sheet. That is a
+        // complete, respectable outcome — say nothing.
+      } else if (!result.ok) {
+        Alert.alert('Error', 'Could not reach the store. Please try again later.');
+      } else {
+        setTier(await fetchSubscriptionTier());
+      }
+    } catch (e) {
+      reportError(e, 'purchase');
+      Alert.alert('Error', 'Could not reach the store. Please try again later.');
+    } finally {
+      setStoreBusy(false);
+    }
+  };
+
+  const handleRestorePress = async () => {
+    // Restore-purchase path (Release Gate): asks the store to re-issue
+    // entitlements, then re-reads the tier from the server — the tier
+    // row is the source of truth, not the store's answer.
+    if (storeBusy) return;
+    setStoreBusy(true);
+    try {
+      const result = await restorePurchases();
+      if (!result.ok && result.code === 'STORE_NOT_CONFIGURED') {
+        Alert.alert(
+          CONTENT.settings.subscription.notAvailableTitle,
+          CONTENT.settings.subscription.notAvailableMessage,
+        );
+      } else if (!result.ok && result.code === 'USER_CANCELLED') {
+        // The user changed their mind. A complete, respectable
+        // outcome — say nothing.
+      } else if (!result.ok && result.code === 'NOTHING_TO_RESTORE') {
+        Alert.alert(
+          CONTENT.settings.subscription.restoreNothingTitle,
+          CONTENT.settings.subscription.restoreNothingMessage,
+        );
+      } else if (!result.ok) {
+        Alert.alert('Error', 'Could not check your purchases. Please try again later.');
+      } else {
+        setTier(result.tier);
+        Alert.alert(
+          CONTENT.settings.subscription.restoreFoundTitle,
+          CONTENT.settings.subscription.restoreFoundMessage + result.tier + '.',
+        );
+      }
+    } catch (e) {
+      reportError(e, 'restore-purchases');
+      Alert.alert('Error', 'Could not check your purchases. Please try again later.');
+    } finally {
+      setStoreBusy(false);
+    }
+  };
+
+  const handleManagePress = async () => {
+    // The cancel path lives in the Play Store, one tap away — no
+    // in-app cancel maze. Works even before any purchase exists: the
+    // store page simply shows the user's subscriptions.
+    const opened = await openManageSubscription();
+    if (!opened) {
+      Alert.alert('Error', CONTENT.settings.subscription.manageUnavailableMessage);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -82,10 +150,21 @@ export default function SettingsScreen() {
               const { error } = await supabase.rpc('delete_user_account');
               if (error) throw error;
 
+              // Server-side deletion succeeded (the RPC deletes the
+              // auth.users row; the cascades wipe strengths, entries
+              // and subscriptions). Now clear the device-local traces
+              // the server cannot reach — scheduled reminders, the
+              // widget payload holding the last Remember entry, local
+              // counters — so nothing outlives the account. This runs
+              // only after the RPC succeeds: a failed deletion must
+              // never orphan the user from their own data.
+              // See src/lib/accountDeletion.ts.
+              await clearLocalDataOnDelete();
+
               await supabase.auth.signOut();
               router.replace('/onboarding');
             } catch (e) {
-              console.error('Error deleting account:', e);
+              reportError(e, 'delete-account');
               Alert.alert('Error', 'Could not delete account. Please try again later.');
             } finally {
               setDeleting(false);
@@ -280,13 +359,14 @@ export default function SettingsScreen() {
         >
           <Text style={[styles.tierLabel, { color: colors.secondaryText }]}>{CONTENT.settings.subscription.label}</Text>
           <Text style={[styles.tierValue, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
-            {loading ? 'Loading...' : tier.charAt(0).toUpperCase() + tier.slice(1)}
+            {loading ? 'Loading...' : TIER_LABELS[tier]}
           </Text>
         </View>
 
         <Pressable
-          style={[styles.supportButton, { backgroundColor: colors.sage }]}
+          style={[styles.supportButton, { backgroundColor: colors.sage, opacity: storeBusy ? 0.5 : 1 }]}
           onPress={handleSupportPress}
+          disabled={storeBusy}
           accessibilityRole="button"
           accessibilityLabel="Support Lighthouse"
         >
@@ -295,6 +375,33 @@ export default function SettingsScreen() {
 
         <Text style={[styles.supportNote, { color: colors.secondaryText }]}>
           {CONTENT.settings.subscription.supportNote}
+        </Text>
+
+        <Pressable
+          style={[styles.secondaryButton, { borderColor: colors.border }]}
+          onPress={handleRestorePress}
+          disabled={storeBusy}
+          accessibilityRole="button"
+          accessibilityLabel="Restore purchases"
+        >
+          <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+            {CONTENT.settings.subscription.restoreButton}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.secondaryButton, { borderColor: colors.border }]}
+          onPress={handleManagePress}
+          accessibilityRole="button"
+          accessibilityLabel="Manage or cancel subscription in the Play Store"
+        >
+          <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+            {CONTENT.settings.subscription.manageButton}
+          </Text>
+        </Pressable>
+
+        <Text style={[styles.supportNote, { color: colors.secondaryText }]}>
+          {CONTENT.settings.subscription.cancelNote}
         </Text>
 
         <Text style={[styles.comingSoonNote, { color: colors.secondaryText }]}>
@@ -323,6 +430,12 @@ export default function SettingsScreen() {
     </ScrollView>
   );
 }
+
+const TIER_LABELS: Record<SubscriptionTier, string> = {
+  free: 'Free',
+  plus: 'Plus',
+  founding_supporter: 'Founding Supporter',
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -422,6 +535,17 @@ const styles = StyleSheet.create({
   },
   supportButtonText: {
     color: '#2F3A45',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  secondaryButton: {
+    padding: 15,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  secondaryButtonText: {
     fontSize: 16,
     fontWeight: '600',
   },

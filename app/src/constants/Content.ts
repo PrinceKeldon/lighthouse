@@ -18,6 +18,17 @@ export const CONTENT = {
       label: 'Current Plan',
       supportButton: 'Support Lighthouse',
       supportNote: 'Lighthouse Plus unlocks deeper practice tools and supports the mission. The core experience is always free.',
+      restoreButton: 'Restore purchases',
+      manageButton: 'Manage or cancel subscription',
+      cancelNote: 'You can cancel anytime in the Play Store — nothing here will ever charge you without you choosing it. No trial, no surprise renewal.',
+      notAvailableTitle: 'Not available yet',
+      notAvailableMessage:
+        'Lighthouse Plus isn’t available to buy yet. When it is: $1.99 a month or $19 a year — no trial, and you can cancel anytime in the Play Store. We’ll let you know the moment it’s here.',
+      restoreFoundTitle: 'Welcome back',
+      restoreFoundMessage: 'Your purchases were restored. Your plan is now ',
+      restoreNothingTitle: 'Nothing to restore',
+      restoreNothingMessage: 'No purchases were found for this account. If you bought Lighthouse Plus with a different account, sign in with that one and try again.',
+      manageUnavailableMessage: 'Couldn’t open the Play Store subscriptions page. You can also cancel from the Play Store app, under Payments & subscriptions.',
     },
     // Random reflection reminders (closed-test issue 3, Milestone 1).
     // Plain-language copy, kept with the rest of the app's copy. The
