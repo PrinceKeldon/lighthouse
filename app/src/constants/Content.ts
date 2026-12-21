@@ -89,6 +89,33 @@ export const CONTENT = {
       permissionDeniedMessage:
         'To get a daily reflection prompt, turn notifications on for Lighthouse in your phone settings. Nothing else will ever be sent.',
     },
+    // App lock (S8, 21 Dec 2026). FREE — a trust feature, not a
+    // Plus feature (Daylio and Stoic both charge for theirs;
+    // Lighthouse doesn't). Copy stays inside what the code actually
+    // does (ADR-004): the lock is the phone's own PIN / pattern /
+    // fingerprint, asked for on launch and on return from
+    // background. It does NOT encrypt entries and does NOT change
+    // what the server stores — the honesty note says so plainly.
+    appLock: {
+      title: 'App lock',
+      description:
+        'Ask for your phone’s PIN, pattern or fingerprint before Lighthouse opens. It uses your phone’s own lock — Lighthouse never sets or stores a PIN of its own, so there’s nothing extra to forget.',
+      honestyNote:
+        'This locks the door, not the words: it doesn’t encrypt your entries, and it doesn’t change what’s stored on the server.',
+      promptMessage: 'Unlock Lighthouse',
+      lockTitle: 'Lighthouse is locked',
+      lockMessage: 'Use your phone’s PIN, pattern or fingerprint to open it.',
+      unlockButton: 'Unlock',
+      noLockTitle: 'No phone lock set up',
+      noLockMessage:
+        'This phone has no PIN, pattern or fingerprint set up, so there’s nothing for the app lock to ask for. Set one up in your phone settings, or turn the app lock off.',
+      openSettingsButton: 'Open phone settings',
+      turnOffButton: 'Turn app lock off',
+      notNowButton: 'Not now',
+      checkFailedTitle: 'Couldn’t check your phone lock',
+      checkFailedMessage:
+        'Lighthouse couldn’t tell whether this phone has a lock set up. The app lock stays off — please try again later.',
+    },
     // Export as a trust signal (S6, 21 Dec 2026). FREE — not a Plus
     // feature: the point is that the user can leave with their words.
     // Copy stays inside what the code actually does (ADR-004): the
