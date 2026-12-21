@@ -69,6 +69,66 @@ export const CONTENT = {
         'To get a daily reflection prompt, turn notifications on for Lighthouse in your phone settings. Nothing else will ever be sent.',
     },
   },
+  // Letters to Tomorrow (S4, 21 Dec 2026). All letter copy lives here,
+  // with the rest of the app's copy — no letter strings hardcoded in
+  // screens. Charter tone throughout: plain, believable, no grand
+  // claims, no urgency. Nothing here promises what the code cannot do:
+  // "stays on this phone" is true (device-only storage, no server);
+  // the notification is described as a tap on the shoulder, not a
+  // guarantee, because the OS can delay or drop it — the letter
+  // itself is what waits, in the app, regardless.
+  letters: {
+    title: 'Letters to Tomorrow',
+    intro: 'Write a letter to yourself. It stays on this phone, and comes back on the day you choose.',
+    privacyNote: 'Stays on this phone. Nothing is sent anywhere.',
+    writeButton: 'Write a letter',
+    openButton: 'Your letters',
+    noLetters: 'Nothing waiting yet. When you write one, it will be here.',
+    // "2 waiting · 1 arrived" — the Today card's one-line summary.
+    // Dates are never shown on the Today card; the list shows them.
+    countLine: (waiting: number, arrived: number) => {
+      const parts: string[] = [];
+      if (waiting > 0) parts.push(`${waiting} ${waiting === 1 ? 'letter' : 'letters'} on ${waiting === 1 ? 'its' : 'their'} way`);
+      if (arrived > 0) parts.push(`${arrived} ${arrived === 1 ? 'has' : 'have'} arrived`);
+      return parts.join(' · ');
+    },
+    listWaitingHeading: 'Still on its way',
+    listArrivedHeading: 'Arrived',
+    emptyList: 'No letters yet. The first one starts with a single line to yourself.',
+    arrivesOn: (date: string) => `Arrives on ${date}`,
+    arrivedOn: (date: string) => `Arrived on ${date}`,
+    writtenOn: (date: string) => `Written on ${date}`,
+    // Tapping a waiting letter: it is not readable yet, and the app
+    // says so plainly instead of opening it early.
+    waitingNote: (date: string) => `Still on its way — it arrives on ${date}.`,
+    composeTitle: 'Write a letter',
+    composePlaceholder: 'Dear me…',
+    returnLabel: 'When should it come back?',
+    choiceTomorrow: 'Tomorrow',
+    choiceOneMonth: 'In one month',
+    choiceOneYear: 'In one year',
+    choiceBirthday: 'On a birthday',
+    choiceDate: 'On a date',
+    monthLabel: 'Month',
+    dayLabel: 'Day',
+    yearLabel: 'Year',
+    saveButton: 'Send it on its way',
+    emptyTextError: 'Write something first — even one line.',
+    datePastError: 'Choose a day after today.',
+    savedTitle: 'On its way.',
+    savedWithPrompt: (date: string) => `It will come back on ${date}.`,
+    savedWithoutPrompt: (date: string) =>
+      `It will be waiting here on ${date}. Notifications are off, so it will not tap you on the shoulder — come back and find it here.`,
+    backToLetters: 'Back to your letters',
+    keepButton: 'Keep it',
+    letGoButton: 'Let it go',
+    letGoTitle: 'Let this letter go?',
+    letGoMessage: 'This deletes the letter. There is no copy anywhere else — once it is gone, it is gone.',
+    // The return notification body. It never contains letter text —
+    // only that a letter is waiting. One prompt, on the return date,
+    // no repeat.
+    notificationBody: 'A letter from you is waiting in Lighthouse.',
+  },
   // Lite Explore Lighthouses — a curated entry point into the same
   // Strength/Entry mechanic that already exists elsewhere in the app.
   // Not a new data model, not a new object type — just a themed doorway
