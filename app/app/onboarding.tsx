@@ -85,9 +85,9 @@ export default function OnboardingScreen() {
             Welcome to Lighthouse
           </Text>
           <Text style={[styles.introBody, { color: colors.text }]}>
-            Lighthouse is a daily affirmation app — one gentle line each morning,
-            and a small daily habit of noticing the proof, already in your life,
-            that it might be true.
+            Lighthouse is an affirmation app and a wellbeing companion — one
+            gentle line each morning, and a small daily habit of noticing the
+            proof, already in your life, that it might be true.
           </Text>
 
           <View style={styles.introSteps}>

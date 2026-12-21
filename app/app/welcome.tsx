@@ -73,8 +73,9 @@ export default function WelcomeScreen() {
         <Text
           style={[styles.tagline, { color: colors.secondaryText, fontFamily: LighthouseFonts.quote }]}
         >
-          A daily affirmation app. One gentle line each morning — and proof
-          from your own life that it might already be true.
+          An affirmation app and a wellbeing companion. One gentle line
+          each morning — and proof from your own life that it might
+          already be true.
         </Text>
       </Animated.View>
     </Pressable>
