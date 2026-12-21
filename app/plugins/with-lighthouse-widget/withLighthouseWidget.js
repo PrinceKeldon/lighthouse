@@ -131,10 +131,10 @@ class LighthouseWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.widget_evidence_label, "REMEMBER")
         views.setViewVisibility(R.id.widget_evidence_text, View.VISIBLE)
         views.setTextViewText(R.id.widget_evidence_text, "“" + truncate(rememberText, 160) + "”")
-        val when = payload?.optString("rememberWhen", "")?.takeIf { it.isNotBlank() }
-        if (when != null) {
+        val rememberWhen = payload?.optString("rememberWhen", "")?.takeIf { it.isNotBlank() }
+        if (rememberWhen != null) {
           views.setViewVisibility(R.id.widget_evidence_when, View.VISIBLE)
-          views.setTextViewText(R.id.widget_evidence_when, when)
+          views.setTextViewText(R.id.widget_evidence_when, rememberWhen)
         } else {
           views.setViewVisibility(R.id.widget_evidence_when, View.GONE)
         }
