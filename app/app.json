@@ -43,7 +43,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "./plugins/with-lighthouse-widget/withLighthouseWidget"
+      "./plugins/with-lighthouse-widget/withLighthouseWidget",
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true

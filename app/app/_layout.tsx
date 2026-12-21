@@ -18,11 +18,21 @@ import {
   ensureReminderChannel,
   refreshReminderSchedule,
 } from '@/src/lib/reflectionReminders';
+// Error reporting (trust track, Release Gate): Sentry, initialised at
+// module scope before anything renders. With no DSN configured it is a
+// deliberate no-op — see src/lib/errorReporting.ts and
+// docs/sentry-setup.md. Privacy-safe by construction: no entry text, no
+// user identifiers beyond an anonymous install id, no breadcrumbs.
+import * as Sentry from '@sentry/react-native';
+import { initErrorReporting, reportError } from '@/src/lib/errorReporting';
+
 // Home-screen widget (sure-sell #1): daily upkeep for the widget
 // payload — fresh evidence pushed whenever the app launches, so the
 // widget shows today, not last week. Skips silently before a session
 // exists; Today refreshes after onboarding.
 import { refreshWidgetData } from '@/src/lib/widgetData';
+
+initErrorReporting();
 
 // Random reflection reminders (closed-test issue 3, Milestone 1).
 // Quiet by construction: no sound, no badge — just a banner and a list
@@ -46,7 +56,7 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
     Newsreader_400Regular,
@@ -97,13 +107,13 @@ function RootLayoutNav() {
   // the boot flow is enough.
   useEffect(() => {
     ensureReminderChannel().catch((e) =>
-      console.error('Error ensuring reminder channel:', e),
+      reportError(e, 'reminder-channel'),
     );
     refreshReminderSchedule().catch((e) =>
-      console.error('Error refreshing reflection reminder schedule:', e),
+      reportError(e, 'reminder-schedule'),
     );
     refreshWidgetData().catch((e) =>
-      console.error('Error refreshing widget data:', e),
+      reportError(e, 'widget-refresh'),
     );
 
     const lastResponse = Notifications.getLastNotificationResponse();
@@ -180,3 +190,7 @@ function RootLayoutNav() {
     </ThemeProvider>
   );
 }
+
+// Sentry wraps the root component so uncaught errors and native crashes
+// are reported (when a DSN is configured — see errorReporting.ts).
+export default Sentry.wrap(RootLayout);

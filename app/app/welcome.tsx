@@ -5,6 +5,7 @@ import { LighthousePaper, LighthouseFonts } from '@/src/constants/LighthouseThem
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { LighthouseMark } from '@/src/components/LighthouseMark';
 import { ensureSession } from '@/src/api/supabase';
+import { reportError } from '@/src/lib/errorReporting';
 
 // Kept intentionally simple: a warm minimum display time, not a hard
 // requirement — someone in a hurry can tap through immediately. The
@@ -32,7 +33,7 @@ export default function WelcomeScreen() {
     // check already fails safe toward showing onboarding if there's no
     // session, so a session error here shouldn't block navigation.
     ensureSession()
-      .catch((e) => console.error('Session bootstrap failed:', e))
+      .catch((e) => reportError(e, 'session-bootstrap'))
       .finally(() => setSessionSettled(true));
 
     return () => clearTimeout(timer);
@@ -69,7 +70,8 @@ export default function WelcomeScreen() {
         <Text
           style={[styles.tagline, { color: colors.secondaryText, fontFamily: LighthouseFonts.quote }]}
         >
-          A quiet place to remember what you already know.
+          A daily affirmation app. One gentle line each morning — and proof
+          from your own life that it might already be true.
         </Text>
       </Animated.View>
     </Pressable>
