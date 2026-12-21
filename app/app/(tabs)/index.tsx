@@ -9,6 +9,7 @@ import { LighthouseMark } from '@/src/components/LighthouseMark';
 // verbatim) so Today and the home-screen widget cannot drift apart.
 import { pickLighthouseOfDay, type Lighthouse } from '@/src/lib/lighthouseOfDay';
 import { buildWidgetPayload, writeWidgetPayload } from '@/src/lib/widgetData';
+import { CONTENT } from '@/src/constants/Content';
 
 type RememberEntry = { text: string; createdAt: string };
 
@@ -17,6 +18,12 @@ export default function TodayScreen() {
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
 
   const [lighthouse, setLighthouse] = useState<Lighthouse | null>(null);
+  // "Too big to believe today?" — which version of the reminder is
+  // showing. Plain component state, never stored: the app does not
+  // track how often the smaller version is used, and the choice does
+  // not survive leaving the screen. The smaller version is a
+  // pre-written line from the library, never generated, never bigger.
+  const [showingSmaller, setShowingSmaller] = useState(false);
   const [isReflecting, setIsReflecting] = useState(false);
   const [reflectionText, setReflectionText] = useState('');
   const [rememberEntry, setRememberEntry] = useState<RememberEntry | null>(null);
@@ -149,9 +156,34 @@ export default function TodayScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
             <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Today's Reminder</Text>
             <Text style={[styles.reminderText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
-              "{lighthouse.reminder}"
+              "{showingSmaller ? lighthouse.smaller : lighthouse.reminder}"
+            </Text>
+            {/* The Wood-2009 prompt, attached to the affirmation itself:
+                evidence first, claim second. A genuine question, not a
+                test — it sits under the line it belongs to, and it is
+                the same question whether the full line or the smaller
+                one is showing. */}
+            <View style={[styles.promptRule, { backgroundColor: colors.border }]} />
+            <Text style={[styles.reflectionPrompt, { color: colors.secondaryText }]}>
+              {CONTENT.today.reflectionPrompt}
             </Text>
           </View>
+
+          {/* "Too big to believe today?" — a quiet, optional control.
+              One tap swaps in the lighthouse's pre-written smaller
+              variant; one tap brings the first line back. No guilt,
+              no tracking, no change to anything else on the screen. */}
+          <Pressable
+            style={styles.tooBigButton}
+            onPress={() => setShowingSmaller((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            hitSlop={8}
+          >
+            <Text style={[styles.tooBigText, { color: colors.secondaryText }]}>
+              {showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            </Text>
+          </Pressable>
 
           {!isReflecting ? (
             <Pressable
@@ -301,6 +333,29 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 32,
     textAlign: 'center',
+  },
+  promptRule: {
+    width: '40%',
+    height: StyleSheet.hairlineWidth,
+    alignSelf: 'center',
+    marginTop: 18,
+    marginBottom: 14,
+  },
+  reflectionPrompt: {
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  tooBigButton: {
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginTop: -8,
+  },
+  tooBigText: {
+    fontSize: 14,
+    fontStyle: 'italic',
   },
   reflectButton: {
     borderWidth: 1,

@@ -11,7 +11,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { CONTENT } from '@/src/constants/Content';
 
-export type Lighthouse = { name: string; reminder: string; reflection: string };
+// Every affirmation string lives in CONTENT.lighthouses (Content.ts),
+// one place, so German variants (S7) can be added as parallel fields
+// without touching screens.
+export type Lighthouse = { name: string; reminder: string; reflection: string; smaller: string };
 
 export async function pickLighthouseOfDay(): Promise<Lighthouse> {
   let seed = await SecureStore.getItemAsync('install_seed');
