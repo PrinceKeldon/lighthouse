@@ -27,6 +27,7 @@ import {
   clearReminderLocalData,
 } from './reflectionReminders';
 import { clearWidgetData } from './widgetData';
+import { clearLettersOnDelete } from './letters';
 
 // Device-local visit counter (Today screen). Same key as
 // app/(tabs)/index.tsx — kept in sync by hand; if the key ever
@@ -65,7 +66,18 @@ export async function clearLocalDataOnDelete(): Promise<void> {
     reportError(e, 'delete-clear-visit-count');
   }
 
-  // 4. The anonymous install id (errorReporting) is deliberately NOT
+  // 4. Letters to Tomorrow (device-only, AsyncStorage): cancel every
+  //    pending return prompt and delete every letter. A letter
+  //    outliving the account would be the same failure as a reminder
+  //    outliving consent — and the server-side cascade cannot reach
+  //    device-local storage, so the app must clear it explicitly.
+  try {
+    await clearLettersOnDelete();
+  } catch (e) {
+    reportError(e, 'delete-clear-letters');
+  }
+
+  // 5. The anonymous install id (errorReporting) is deliberately NOT
   //    deleted: it identifies the install, not the person, and keeping
   //    it means a crash in the deletion flow itself can still be
   //    correlated. It carries no account data.

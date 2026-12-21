@@ -161,6 +161,24 @@ function pickNextFireTime(
   return { hour: date.getHours(), minute: date.getMinutes(), date };
 }
 
+/** Cancel the reminder's own scheduled notification, if it has one.
+ *  Targeted, by the stored identifier — NOT cancel-all. Letters to
+ *  Tomorrow (src/lib/letters.ts) schedules its own one-shot return
+ *  prompts, and a blanket cancel here would silently kill them every
+ *  time the reminder re-rolls (daily) or the user changes the hours.
+ *  Cancelling only the reminder's identifier keeps the reminder
+ *  behaviour exactly the same — at most one reminder scheduled, gone
+ *  when toggled off — while letting the two quiet loops coexist. */
+async function cancelStoredReminder(): Promise<void> {
+  const scheduledId = await SecureStore.getItemAsync(SCHEDULED_ID_KEY);
+  if (!scheduledId) return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync(scheduledId);
+  } catch (_e) {
+    // The OS may already have dropped it; that is not an error.
+  }
+}
+
 /** Cancel any existing reminder and schedule a fresh one at a new random
  *  time inside the window. Returns the fire time (for logging only — the
  *  exact time is never shown in the UI, so it stays unpredictable). */
@@ -170,7 +188,7 @@ export async function scheduleReminder(
   if (!isValidWindow(settings)) return null;
   const now = new Date();
   const fire = pickNextFireTime(settings, now);
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelStoredReminder();
   const identifier = await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Lighthouse',
@@ -192,11 +210,12 @@ export async function scheduleReminder(
   return fire;
 }
 
-/** Cancel the reminder entirely — used when the user turns it off. */
+/** Cancel the reminder entirely — used when the user turns it off.
+ *  Cancels only the reminder's own scheduled notification (see
+ *  cancelStoredReminder): Letters to Tomorrow return prompts are
+ *  untouched. */
 export async function cancelReminderSchedule(): Promise<void> {
-  // Lighthouse has no other scheduled notifications, so cancelling all
-  // of them is the same as cancelling the reminder.
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelStoredReminder();
   await SecureStore.deleteItemAsync(ROLLED_ON_KEY);
   await SecureStore.deleteItemAsync(SCHEDULED_ID_KEY);
 }
