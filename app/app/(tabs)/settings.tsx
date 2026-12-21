@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Switch, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent, useLocale, setLocale, type SupportedLocale } from '@/src/lib/locale';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { supabase } from '@/src/api/supabase';
@@ -42,6 +42,12 @@ export default function SettingsScreen() {
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): all copy follows the active locale. The
+  // language picker below writes the choice; every screen
+  // re-renders in the new language at once.
+  const content = useContent();
+  const locale = useLocale();
+  const tierLabels = useTierLabels();
   const [tier, setTier] = useState<SubscriptionTier>('free');
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
@@ -100,20 +106,20 @@ export default function SettingsScreen() {
         countOwnEntries().then(setEntryCount).catch(() => {});
       } else if (result.reason === 'no-entries') {
         Alert.alert(
-          CONTENT.settings.export.emptyTitle,
-          CONTENT.settings.export.emptyMessage,
+          content.settings.export.emptyTitle,
+          content.settings.export.emptyMessage,
         );
       } else {
         Alert.alert(
-          CONTENT.settings.export.unavailableTitle,
-          CONTENT.settings.export.unavailableMessage,
+          content.settings.export.unavailableTitle,
+          content.settings.export.unavailableMessage,
         );
       }
     } catch (e) {
       reportError(e, 'export-entries');
       Alert.alert(
-        CONTENT.settings.export.errorTitle,
-        CONTENT.settings.export.errorMessage,
+        content.settings.export.errorTitle,
+        content.settings.export.errorMessage,
       );
     } finally {
       setExportBusy(false);
@@ -135,20 +141,20 @@ export default function SettingsScreen() {
       const result = await purchaseProduct(yearly.id);
       if (!result.ok && result.code === 'STORE_NOT_CONFIGURED') {
         Alert.alert(
-          CONTENT.settings.subscription.notAvailableTitle,
-          CONTENT.settings.subscription.notAvailableMessage,
+          content.settings.subscription.notAvailableTitle,
+          content.settings.subscription.notAvailableMessage,
         );
       } else if (!result.ok && result.code === 'USER_CANCELLED') {
         // The user changed their mind in the store sheet. That is a
         // complete, respectable outcome — say nothing.
       } else if (!result.ok) {
-        Alert.alert('Error', 'Could not reach the store. Please try again later.');
+        Alert.alert(content.ui.common.errorTitle, content.ui.common.storeError);
       } else {
         setTier(await fetchSubscriptionTier());
       }
     } catch (e) {
       reportError(e, 'purchase');
-      Alert.alert('Error', 'Could not reach the store. Please try again later.');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.storeError);
     } finally {
       setStoreBusy(false);
     }
@@ -164,29 +170,29 @@ export default function SettingsScreen() {
       const result = await restorePurchases();
       if (!result.ok && result.code === 'STORE_NOT_CONFIGURED') {
         Alert.alert(
-          CONTENT.settings.subscription.notAvailableTitle,
-          CONTENT.settings.subscription.notAvailableMessage,
+          content.settings.subscription.notAvailableTitle,
+          content.settings.subscription.notAvailableMessage,
         );
       } else if (!result.ok && result.code === 'USER_CANCELLED') {
         // The user changed their mind. A complete, respectable
         // outcome — say nothing.
       } else if (!result.ok && result.code === 'NOTHING_TO_RESTORE') {
         Alert.alert(
-          CONTENT.settings.subscription.restoreNothingTitle,
-          CONTENT.settings.subscription.restoreNothingMessage,
+          content.settings.subscription.restoreNothingTitle,
+          content.settings.subscription.restoreNothingMessage,
         );
       } else if (!result.ok) {
-        Alert.alert('Error', 'Could not check your purchases. Please try again later.');
+        Alert.alert(content.ui.common.errorTitle, content.ui.common.purchasesError);
       } else {
         setTier(result.tier);
         Alert.alert(
-          CONTENT.settings.subscription.restoreFoundTitle,
-          CONTENT.settings.subscription.restoreFoundMessage + result.tier + '.',
+          content.settings.subscription.restoreFoundTitle,
+          content.settings.subscription.restoreFoundMessage + result.tier + '.',
         );
       }
     } catch (e) {
       reportError(e, 'restore-purchases');
-      Alert.alert('Error', 'Could not check your purchases. Please try again later.');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.purchasesError);
     } finally {
       setStoreBusy(false);
     }
@@ -198,18 +204,18 @@ export default function SettingsScreen() {
     // store page simply shows the user's subscriptions.
     const opened = await openManageSubscription();
     if (!opened) {
-      Alert.alert('Error', CONTENT.settings.subscription.manageUnavailableMessage);
+      Alert.alert(content.ui.common.errorTitle, content.settings.subscription.manageUnavailableMessage);
     }
   };
 
   const handleDeleteAccount = async () => {
     Alert.alert(
-      'Delete Account',
-      'Are you absolutely sure? This will permanently delete all your entries and strengths. This action cannot be undone.',
+      content.ui.settings.deleteTitle,
+      content.ui.settings.deleteMessage,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: content.ui.common.cancel, style: 'cancel' },
         {
-          text: 'Delete Everything',
+          text: content.ui.settings.deleteConfirm,
           style: 'destructive',
           onPress: async () => {
             setDeleting(true);
@@ -232,7 +238,7 @@ export default function SettingsScreen() {
               router.replace('/onboarding');
             } catch (e) {
               reportError(e, 'delete-account');
-              Alert.alert('Error', 'Could not delete account. Please try again later.');
+              Alert.alert(content.ui.common.errorTitle, content.ui.common.deleteError);
             } finally {
               setDeleting(false);
             }
@@ -255,8 +261,8 @@ export default function SettingsScreen() {
         const granted = await requestReminderPermission();
         if (!granted) {
           Alert.alert(
-            CONTENT.settings.reminders.permissionDeniedTitle,
-            CONTENT.settings.reminders.permissionDeniedMessage,
+            content.settings.reminders.permissionDeniedTitle,
+            content.settings.reminders.permissionDeniedMessage,
           );
           return;
         }
@@ -272,7 +278,7 @@ export default function SettingsScreen() {
       }
     } catch (e) {
       console.error('Error changing reflection reminder setting:', e);
-      Alert.alert('Error', 'Could not change that setting. Please try again later.');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
     } finally {
       setRemindersBusy(false);
     }
@@ -300,19 +306,19 @@ export default function SettingsScreen() {
         const hasLock = await checkDeviceLock();
         if (hasLock === null) {
           Alert.alert(
-            CONTENT.settings.appLock.checkFailedTitle,
-            CONTENT.settings.appLock.checkFailedMessage,
+            content.settings.appLock.checkFailedTitle,
+            content.settings.appLock.checkFailedMessage,
           );
           return;
         }
         if (!hasLock) {
           Alert.alert(
-            CONTENT.settings.appLock.noLockTitle,
-            CONTENT.settings.appLock.noLockMessage,
+            content.settings.appLock.noLockTitle,
+            content.settings.appLock.noLockMessage,
             [
-              { text: CONTENT.settings.appLock.notNowButton, style: 'cancel' },
+              { text: content.settings.appLock.notNowButton, style: 'cancel' },
               {
-                text: CONTENT.settings.appLock.openSettingsButton,
+                text: content.settings.appLock.openSettingsButton,
                 onPress: () => {
                   Linking.openSettings().catch(() => {});
                 },
@@ -331,7 +337,7 @@ export default function SettingsScreen() {
       }
     } catch (e) {
       console.error('Error changing app lock setting:', e);
-      Alert.alert('Error', 'Could not change that setting. Please try again later.');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
     } finally {
       setAppLockBusy(false);
     }
@@ -359,7 +365,7 @@ export default function SettingsScreen() {
       setReminderSettings(next);
     } catch (e) {
       console.error('Error changing reflection reminder hours:', e);
-      Alert.alert('Error', 'Could not change that setting. Please try again later.');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
     } finally {
       setRemindersBusy(false);
     }
@@ -379,45 +385,45 @@ export default function SettingsScreen() {
       contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom + 96 }]}
     >
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Notifications</Text>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.ui.settings.notificationsTitle}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
           <View style={styles.row}>
-            <Link href="/privacy" style={[styles.label, { color: colors.oceanAccent }]}>Privacy Policy</Link>
-            <Text style={[styles.label, { color: colors.secondaryText }]}>{CONTENT.settings.version}</Text>
+            <Link href="/privacy" style={[styles.label, { color: colors.oceanAccent }]}>{content.ui.settings.privacyLink}</Link>
+            <Text style={[styles.label, { color: colors.secondaryText }]}>{content.settings.version}</Text>
           </View>
           <View style={styles.row}>
-            <Link href="/terms" style={[styles.label, { color: colors.oceanAccent }]}>Terms of Service</Link>
+            <Link href="/terms" style={[styles.label, { color: colors.oceanAccent }]}>{content.ui.settings.termsLink}</Link>
           </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow, marginTop: 12 }]}>
           <View style={styles.row}>
-            <Text style={[styles.label, { color: colors.text }]}>{CONTENT.settings.reminders.title}</Text>
+            <Text style={[styles.label, { color: colors.text }]}>{content.settings.reminders.title}</Text>
             <Switch
               value={reminderSettings?.enabled ?? false}
               disabled={reminderSettings === null || remindersBusy}
               onValueChange={handleReminderToggle}
-              accessibilityLabel="Reflection reminders"
-              accessibilityHint="One quiet prompt a day, at a random time inside hours you choose"
+              accessibilityLabel={content.ui.settings.remindersA11y}
+              accessibilityHint={content.ui.settings.remindersHint}
               trackColor={{ false: colors.border, true: colors.sage }}
               thumbColor={colors.background}
               ios_backgroundColor={colors.border}
             />
           </View>
           <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
-            {CONTENT.settings.reminders.description}
+            {content.settings.reminders.description}
           </Text>
           {reminderSettings?.enabled && (
             <>
               <View style={styles.row}>
-                <Text style={[styles.label, { color: colors.secondaryText }]}>{CONTENT.settings.reminders.fromLabel}</Text>
+                <Text style={[styles.label, { color: colors.secondaryText }]}>{content.settings.reminders.fromLabel}</Text>
                 <View style={styles.stepper}>
                   <Pressable
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('startHour', -1)}
                     disabled={remindersBusy}
                     accessibilityRole="button"
-                    accessibilityLabel="Earlier start hour"
+                    accessibilityLabel={content.ui.settings.earlierStartA11y}
                     // 36dp visual, 48dp touch target (WCAG / Material
                     // minimum) via hitSlop — same for all four steppers.
                     hitSlop={6}
@@ -432,7 +438,7 @@ export default function SettingsScreen() {
                     onPress={() => handleHourChange('startHour', 1)}
                     disabled={remindersBusy}
                     accessibilityRole="button"
-                    accessibilityLabel="Later start hour"
+                    accessibilityLabel={content.ui.settings.laterStartA11y}
                     hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>+</Text>
@@ -440,14 +446,14 @@ export default function SettingsScreen() {
                 </View>
               </View>
               <View style={styles.row}>
-                <Text style={[styles.label, { color: colors.secondaryText }]}>{CONTENT.settings.reminders.toLabel}</Text>
+                <Text style={[styles.label, { color: colors.secondaryText }]}>{content.settings.reminders.toLabel}</Text>
                 <View style={styles.stepper}>
                   <Pressable
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('endHour', -1)}
                     disabled={remindersBusy}
                     accessibilityRole="button"
-                    accessibilityLabel="Earlier end hour"
+                    accessibilityLabel={content.ui.settings.earlierEndA11y}
                     hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>−</Text>
@@ -460,7 +466,7 @@ export default function SettingsScreen() {
                     onPress={() => handleHourChange('endHour', 1)}
                     disabled={remindersBusy}
                     accessibilityRole="button"
-                    accessibilityLabel="Later end hour"
+                    accessibilityLabel={content.ui.settings.laterEndA11y}
                     hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>+</Text>
@@ -468,7 +474,7 @@ export default function SettingsScreen() {
                 </View>
               </View>
               <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
-                {CONTENT.settings.reminders.enabledNote}
+                {content.settings.reminders.enabledNote}
               </Text>
             </>
           )}
@@ -476,41 +482,74 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Privacy</Text>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.ui.settings.privacyTitle}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
           <View style={styles.row}>
-            <Text style={[styles.label, { color: colors.text }]}>{CONTENT.settings.appLock.title}</Text>
+            <Text style={[styles.label, { color: colors.text }]}>{content.settings.appLock.title}</Text>
             <Switch
               value={appLockEnabled ?? false}
               disabled={appLockEnabled === null || appLockBusy}
               onValueChange={handleAppLockToggle}
-              accessibilityLabel="App lock"
-              accessibilityHint="Ask for your phone's PIN, pattern or fingerprint before Lighthouse opens"
+              accessibilityLabel={content.ui.settings.appLockA11y}
+              accessibilityHint={content.ui.settings.appLockHint}
               trackColor={{ false: colors.border, true: colors.sage }}
               thumbColor={colors.background}
               ios_backgroundColor={colors.border}
             />
           </View>
           <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
-            {CONTENT.settings.appLock.description}
+            {content.settings.appLock.description}
           </Text>
           <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
-            {CONTENT.settings.appLock.honestyNote}
+            {content.settings.appLock.honestyNote}
+          </Text>
+        </View>
+      </View>
+
+      {/* Language (S7): Deutsch / English. The choice is stored
+          locally and every screen re-renders at once; the device
+          locale is only the default for a fresh install. The option
+          labels stay in their own language. */}
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.settings.language.title}</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
+          {(['de', 'en'] as SupportedLocale[]).map((option) => {
+            const selected = option === locale;
+            return (
+              <Pressable
+                key={option}
+                style={styles.row}
+                onPress={() => {
+                  void setLocale(option);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={option === 'de' ? content.settings.language.german : content.settings.language.english}
+              >
+                <Text style={[styles.label, { color: selected ? colors.text : colors.secondaryText, fontWeight: selected ? '600' : '400' }]}>
+                  {option === 'de' ? content.settings.language.german : content.settings.language.english}
+                </Text>
+                {selected && <Text style={[styles.label, { color: colors.oceanAccent }]}>✓</Text>}
+              </Pressable>
+            );
+          })}
+          <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
+            {content.settings.language.note}
           </Text>
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Subscription</Text>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.ui.settings.subscriptionTitle}</Text>
 
         <View
           style={[styles.tierCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
           accessible
-          accessibilityLabel={loading ? 'Current plan: loading' : `Current plan: ${tier}`}
+          accessibilityLabel={loading ? content.ui.settings.currentPlanLoading : content.ui.settings.currentPlan(tierLabels[tier])}
         >
-          <Text style={[styles.tierLabel, { color: colors.secondaryText }]}>{CONTENT.settings.subscription.label}</Text>
+          <Text style={[styles.tierLabel, { color: colors.secondaryText }]}>{content.settings.subscription.label}</Text>
           <Text style={[styles.tierValue, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
-            {loading ? 'Loading...' : TIER_LABELS[tier]}
+            {loading ? content.ui.common.loading : tierLabels[tier]}
           </Text>
         </View>
 
@@ -519,13 +558,13 @@ export default function SettingsScreen() {
           onPress={handleSupportPress}
           disabled={storeBusy}
           accessibilityRole="button"
-          accessibilityLabel="Support Lighthouse"
+          accessibilityLabel={content.ui.settings.supportA11y}
         >
-          <Text style={styles.supportButtonText}>{CONTENT.settings.subscription.supportButton}</Text>
+          <Text style={styles.supportButtonText}>{content.settings.subscription.supportButton}</Text>
         </Pressable>
 
         <Text style={[styles.supportNote, { color: colors.secondaryText }]}>
-          {CONTENT.settings.subscription.supportNote}
+          {content.settings.subscription.supportNote}
         </Text>
 
         <Pressable
@@ -533,10 +572,10 @@ export default function SettingsScreen() {
           onPress={handleRestorePress}
           disabled={storeBusy}
           accessibilityRole="button"
-          accessibilityLabel="Restore purchases"
+          accessibilityLabel={content.ui.settings.restoreA11y}
         >
           <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
-            {CONTENT.settings.subscription.restoreButton}
+            {content.settings.subscription.restoreButton}
           </Text>
         </Pressable>
 
@@ -544,32 +583,31 @@ export default function SettingsScreen() {
           style={[styles.secondaryButton, { borderColor: colors.border }]}
           onPress={handleManagePress}
           accessibilityRole="button"
-          accessibilityLabel="Manage or cancel subscription in the Play Store"
+          accessibilityLabel={content.ui.settings.manageA11y}
         >
           <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
-            {CONTENT.settings.subscription.manageButton}
+            {content.settings.subscription.manageButton}
           </Text>
         </Pressable>
 
         <Text style={[styles.supportNote, { color: colors.secondaryText }]}>
-          {CONTENT.settings.subscription.cancelNote}
+          {content.settings.subscription.cancelNote}
         </Text>
 
         <Text style={[styles.comingSoonNote, { color: colors.secondaryText }]}>
-          Lighthouse+ is on its way — deeper reflection tools, built the
-          same quiet way as everything here. No rush; we'll let you know.
+          {content.ui.settings.comingSoonNote}
         </Text>
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{CONTENT.settings.export.title}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.settings.export.title}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
           <Text style={[styles.exportDescription, { color: colors.secondaryText }]}>
-            {CONTENT.settings.export.description}
+            {content.settings.export.description}
           </Text>
           {entryCount === 0 ? (
             <Text style={[styles.exportDescription, { color: colors.secondaryText }]}>
-              {CONTENT.settings.export.emptyNote}
+              {content.settings.export.emptyNote}
             </Text>
           ) : (
             <>
@@ -578,11 +616,11 @@ export default function SettingsScreen() {
                 onPress={() => handleExportPress('text')}
                 disabled={exportBusy}
                 accessibilityRole="button"
-                accessibilityLabel="Export entries as plain text"
-                accessibilityHint="Opens the share sheet with all your entries as a text file"
+                accessibilityLabel={content.ui.settings.exportTextA11y}
+                accessibilityHint={content.ui.settings.exportTextHint}
               >
                 <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
-                  {CONTENT.settings.export.textButton}
+                  {content.settings.export.textButton}
                 </Text>
               </Pressable>
               <Pressable
@@ -590,11 +628,11 @@ export default function SettingsScreen() {
                 onPress={() => handleExportPress('markdown')}
                 disabled={exportBusy}
                 accessibilityRole="button"
-                accessibilityLabel="Export entries as Markdown"
-                accessibilityHint="Opens the share sheet with all your entries as a Markdown file"
+                accessibilityLabel={content.ui.settings.exportMdA11y}
+                accessibilityHint={content.ui.settings.exportMdHint}
               >
                 <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
-                  {CONTENT.settings.export.markdownButton}
+                  {content.settings.export.markdownButton}
                 </Text>
               </Pressable>
               <Pressable
@@ -602,11 +640,11 @@ export default function SettingsScreen() {
                 onPress={() => handleExportPress('pdf')}
                 disabled={exportBusy}
                 accessibilityRole="button"
-                accessibilityLabel="Export entries as PDF"
-                accessibilityHint="Opens the share sheet with all your entries as a PDF file"
+                accessibilityLabel={content.ui.settings.exportPdfA11y}
+                accessibilityHint={content.ui.settings.exportPdfHint}
               >
                 <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
-                  {CONTENT.settings.export.pdfButton}
+                  {content.settings.export.pdfButton}
                 </Text>
               </Pressable>
             </>
@@ -615,19 +653,19 @@ export default function SettingsScreen() {
       </View>
 
       <View style={[styles.section, { marginTop: 20, marginBottom: 0 }]}>
-        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Danger Zone</Text>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.ui.settings.dangerTitle}</Text>
         <Pressable
           style={[styles.deleteButton, { borderColor: colors.dangerAccent, opacity: deleting ? 0.5 : 1 }]}
           onPress={handleDeleteAccount}
           disabled={deleting}
           accessibilityRole="button"
-          accessibilityLabel="Delete account and all data"
-          accessibilityHint="Permanently deletes your account, entries and strengths. This cannot be undone."
+          accessibilityLabel={content.ui.settings.deleteA11y}
+          accessibilityHint={content.ui.settings.deleteHint}
         >
           {deleting ? (
             <ActivityIndicator color={colors.dangerAccent} />
           ) : (
-            <Text style={[styles.deleteButtonText, { color: colors.dangerAccent }]}>Delete Account & Data</Text>
+            <Text style={[styles.deleteButtonText, { color: colors.dangerAccent }]}>{content.ui.settings.deleteButton}</Text>
           )}
         </Pressable>
       </View>
@@ -635,11 +673,18 @@ export default function SettingsScreen() {
   );
 }
 
-const TIER_LABELS: Record<SubscriptionTier, string> = {
-  free: 'Free',
-  plus: 'Plus',
-  founding_supporter: 'Founding Supporter',
-};
+// Localised tier names (S7). These read from `content` at render
+// time, so they follow the active locale — but TIER_LABELS is a
+// module-level constant, so it cannot. It is built inside the
+// component instead (see tierLabels below).
+function useTierLabels(): Record<SubscriptionTier, string> {
+  const content = useContent();
+  return {
+    free: content.settings.subscription.tierFree,
+    plus: content.settings.subscription.tierPlus,
+    founding_supporter: content.settings.subscription.tierFounding,
+  };
+}
 
 const styles = StyleSheet.create({
   container: {

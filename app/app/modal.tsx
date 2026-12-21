@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, TextInput, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent } from '@/src/lib/locale';
 import { type Lighthouse } from '@/src/lib/lighthouseOfDay';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
@@ -16,6 +16,10 @@ export default function ExploreLighthousesScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): the lighthouse list arrives already resolved
+  // for the active locale — `displayName` is shown, `name` stays
+  // the stable English strength key for lookups.
+  const content = useContent();
   const { createEntry, findOrCreateStrength, getEntriesForStrength } = useEntries();
 
   const [selected, setSelected] = useState<Lighthouse | null>(null);
@@ -85,10 +89,10 @@ export default function ExploreLighthousesScreen() {
           onPress={() => setSelected(null)}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Back to all Lighthouses"
+          accessibilityLabel={content.ui.explore.backA11y}
           hitSlop={12}
         >
-          <Text style={{ color: colors.oceanAccent }}>← All Lighthouses</Text>
+          <Text style={{ color: colors.oceanAccent }}>{content.ui.explore.backButton}</Text>
         </Pressable>
 
         <View style={styles.hero}>
@@ -99,12 +103,12 @@ export default function ExploreLighthousesScreen() {
             adjustsFontSizeToFit
             minimumFontScale={0.7}
           >
-            {selected.name}
+            {selected.displayName}
           </Text>
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
-          <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>Today's Reminder</Text>
+          <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>{content.ui.today.reminderCardLabel}</Text>
           <Text style={[styles.reminderText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
             "{showingSmaller ? selected.smaller : selected.reminder}"
           </Text>
@@ -115,11 +119,11 @@ export default function ExploreLighthousesScreen() {
             style={styles.tooBigButton}
             onPress={() => setShowingSmaller((v) => !v)}
             accessibilityRole="button"
-            accessibilityLabel={showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            accessibilityLabel={showingSmaller ? content.today.backToFirstLabel : content.today.tooBigLabel}
             hitSlop={8}
           >
             <Text style={[styles.tooBigText, { color: colors.secondaryText }]}>
-              {showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+              {showingSmaller ? content.today.backToFirstLabel : content.today.tooBigLabel}
             </Text>
           </Pressable>
         </View>
@@ -130,7 +134,7 @@ export default function ExploreLighthousesScreen() {
           <>
             {recentEntry && (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
-                <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>Remember</Text>
+                <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>{content.ui.explore.rememberTitle}</Text>
                 <Text style={[styles.rememberText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
                   "{recentEntry}"
                 </Text>
@@ -139,9 +143,9 @@ export default function ExploreLighthousesScreen() {
 
             {evidenceCount > 0 && (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
-                <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>Evidence</Text>
+                <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>{content.ui.explore.evidenceTitle}</Text>
                 <Text style={[styles.evidenceText, { color: colors.text }]}>
-                  You've recognized {selected.name} {evidenceCount} {evidenceCount === 1 ? 'time' : 'times'}.
+                  {content.ui.explore.evidenceLine(selected.displayName, evidenceCount)}
                 </Text>
                 <Text style={[styles.stars, { color: colors.sandAccent }]} aria-hidden>
                   {'★'.repeat(Math.min(5, evidenceCount))}{'☆'.repeat(5 - Math.min(5, evidenceCount))}
@@ -150,20 +154,20 @@ export default function ExploreLighthousesScreen() {
             )}
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
-              <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>Reflection</Text>
+              <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>{content.ui.explore.reflectionTitle}</Text>
               <Text style={[styles.reflectionPrompt, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
                 {selected.reflection}
               </Text>
 
               {saved ? (
-                <Text style={[styles.savedText, { color: colors.oceanAccent }]}>Saved. Thank you for noticing.</Text>
+                <Text style={[styles.savedText, { color: colors.oceanAccent }]}>{content.ui.explore.savedText}</Text>
               ) : (
                 <>
                   <TextInput
                     style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-                    placeholder="Write it here, if you'd like..."
+                    placeholder={content.ui.explore.reflectionPlaceholder}
                     placeholderTextColor={colors.secondaryText}
-                    accessibilityLabel="Your reflection"
+                    accessibilityLabel={content.ui.explore.reflectionA11y}
                     multiline
                     value={reflectionText}
                     onChangeText={setReflectionText}
@@ -179,9 +183,9 @@ export default function ExploreLighthousesScreen() {
                     onPress={handleSaveReflection}
                     disabled={!reflectionText.trim() || saving}
                     accessibilityRole="button"
-                    accessibilityLabel="Save reflection"
+                    accessibilityLabel={content.ui.explore.saveA11y}
                   >
-                    {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>Save</Text>}
+                    {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>{content.ui.explore.saveButton}</Text>}
                   </Pressable>
                 </>
               )}
@@ -196,21 +200,21 @@ export default function ExploreLighthousesScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>Explore Lighthouses</Text>
+        <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>{content.ui.explore.title}</Text>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Close Explore Lighthouses"
+          accessibilityLabel={content.ui.explore.closeA11y}
           hitSlop={12}
         >
-          <Text style={{ color: colors.oceanAccent }}>Close</Text>
+          <Text style={{ color: colors.oceanAccent }}>{content.ui.common.close}</Text>
         </Pressable>
       </View>
       <Text style={[styles.subtitle, { color: colors.secondaryText }]}>
-        Places to visit, not a list to finish.
+        {content.ui.explore.subtitle}
       </Text>
       <FlatList
-        data={CONTENT.lighthouses}
+        data={content.lighthouses}
         keyExtractor={(item) => item.name}
         numColumns={2}
         columnWrapperStyle={styles.row}
@@ -219,9 +223,9 @@ export default function ExploreLighthousesScreen() {
             style={[styles.lighthouseCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
             onPress={() => openLighthouse(item)}
             accessibilityRole="button"
-            accessibilityLabel={`${item.name}. ${item.reminder}`}
+            accessibilityLabel={`${item.displayName}. ${item.reminder}`}
           >
-            <Text style={[styles.cardName, { color: colors.text }]}>{item.name}</Text>
+            <Text style={[styles.cardName, { color: colors.text }]}>{item.displayName}</Text>
             <Text style={[styles.cardReminder, { color: colors.secondaryText }]} numberOfLines={2}>
               {item.reminder}
             </Text>

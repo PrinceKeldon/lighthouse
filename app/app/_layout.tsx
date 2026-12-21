@@ -43,6 +43,10 @@ import {
 // stored setting.
 import { AppLockGate } from '@/src/components/AppLockGate';
 import { loadAppLockEnabled } from '@/src/lib/appLock';
+// German localisation (S7): the locale is initialised once, at
+// launch, before the upkeep below schedules any localised
+// notification — see initLocale / isLocaleReady in src/lib/locale.ts.
+import { initLocale, useContent } from '@/src/lib/locale';
 
 initErrorReporting();
 
@@ -138,6 +142,18 @@ function RootLayoutNav() {
   const appLockEnabledRef = useRef(false);
   const pathnameRef = useRef(pathname);
   const hasUnlockedRef = useRef(false);
+  // Localisation (S7): the stored language choice (or the device
+  // locale) is loaded once at launch. The upkeep effect below waits
+  // for it, so the first scheduled reminder / letter prompt is
+  // already in the right language.
+  const [localeReady, setLocaleReady] = useState(false);
+  const content = useContent();
+
+  useEffect(() => {
+    initLocale()
+      .then(() => setLocaleReady(true))
+      .catch(() => setLocaleReady(true));
+  }, []);
 
   // Load the lock setting once at launch. If it is on and the app
   // has already landed somewhere protectable (e.g. iOS state
@@ -224,6 +240,7 @@ function RootLayoutNav() {
   // below. Anyone with reminders enabled has completed onboarding, so
   // the boot flow is enough.
   useEffect(() => {
+    if (!localeReady) return;
     ensureReminderChannel().catch((e) =>
       reportError(e, 'reminder-channel'),
     );
@@ -274,7 +291,11 @@ function RootLayoutNav() {
     return () => {
       subscription.remove();
     };
-  }, []);
+    // Runs once the locale is ready (and only then) — see the guard
+    // at the top of this effect. The listener itself is registered
+    // a beat later than before; a tap during that beat is still
+    // handled by the cold-start path above it.
+  }, [localeReady]);
 
   // iOS can hand the app an "initial URL" on launch based on its own
   // native state restoration (Scene lifecycle), independent of whether
@@ -309,7 +330,7 @@ function RootLayoutNav() {
         <Stack.Screen
           name="privacy"
           options={{
-            title: 'Privacy Policy',
+            title: content.ui.stack.privacyTitle,
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.oceanAccent,
             headerTitleStyle: { color: colors.text, fontFamily: LighthouseFonts.headingMedium },
@@ -319,7 +340,7 @@ function RootLayoutNav() {
         <Stack.Screen
           name="terms"
           options={{
-            title: 'Terms of Service',
+            title: content.ui.stack.termsTitle,
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.oceanAccent,
             headerTitleStyle: { color: colors.text, fontFamily: LighthouseFonts.headingMedium },
@@ -333,7 +354,7 @@ function RootLayoutNav() {
         <Stack.Screen
           name="letters"
           options={{
-            title: 'Letters to Tomorrow',
+            title: content.ui.stack.lettersTitle,
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.oceanAccent,
             headerTitleStyle: { color: colors.text, fontFamily: LighthouseFonts.headingMedium },

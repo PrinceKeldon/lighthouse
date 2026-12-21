@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ActivityIndicator, Linking } from 'r
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { LighthousePaper, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { LighthouseMark } from '@/src/components/LighthouseMark';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent } from '@/src/lib/locale';
 import {
   authenticate,
   checkDeviceLock,
@@ -94,13 +94,15 @@ export function AppLockGate({ onUnlocked }: Props) {
     onUnlocked();
   };
 
-  const copy = CONTENT.settings.appLock;
+  // Localised (S7): the gate's copy follows the active locale.
+  const content = useContent();
+  const copy = content.settings.appLock;
 
   return (
     <View
       style={[styles.container, { backgroundColor: colors.background }]}
       accessible
-      accessibilityLabel="Lighthouse is locked"
+      accessibilityLabel={copy.lockTitle}
     >
       <LighthouseMark color={colors.oceanAccent} scale={3} />
       <Text
@@ -122,7 +124,7 @@ export function AppLockGate({ onUnlocked }: Props) {
             onPress={handleOpenSettings}
             disabled={authenticating}
             accessibilityRole="button"
-            accessibilityLabel="Open phone settings"
+            accessibilityLabel={copy.openSettingsButton}
           >
             <Text style={styles.buttonText}>{copy.openSettingsButton}</Text>
           </Pressable>
@@ -131,7 +133,7 @@ export function AppLockGate({ onUnlocked }: Props) {
             onPress={handleTurnOff}
             disabled={authenticating}
             accessibilityRole="button"
-            accessibilityLabel="Turn app lock off"
+            accessibilityLabel={copy.turnOffButton}
           >
             <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
               {copy.turnOffButton}
@@ -144,7 +146,7 @@ export function AppLockGate({ onUnlocked }: Props) {
           onPress={tryUnlock}
           disabled={authenticating}
           accessibilityRole="button"
-          accessibilityLabel="Unlock Lighthouse"
+          accessibilityLabel={copy.unlockButton}
         >
           {authenticating ? (
             <ActivityIndicator color="#2F3A45" />

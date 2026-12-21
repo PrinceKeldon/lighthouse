@@ -2,16 +2,20 @@ import { Link, Stack } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { Text, View } from '@/src/components/Themed';
+import { useContent } from '@/src/lib/locale';
 
 export default function NotFoundScreen() {
+  // Localised (S7): the one dead-end screen in the app follows the
+  // active locale like everything else.
+  const content = useContent();
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+      <Stack.Screen options={{ title: content.ui.notFound.title }} />
       <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
+        <Text style={styles.title}>{content.ui.notFound.body}</Text>
 
         <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
+          <Text style={styles.linkText}>{content.ui.notFound.homeLink}</Text>
         </Link>
       </View>
     </>

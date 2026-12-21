@@ -31,7 +31,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent, useLocale } from '@/src/lib/locale';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import {
@@ -48,13 +48,18 @@ import {
 
 type LettersView = 'list' | 'compose' | 'read';
 
-const CHOICES: { id: LetterReturnChoice; label: string }[] = [
-  { id: 'tomorrow', label: CONTENT.letters.choiceTomorrow },
-  { id: 'one-month', label: CONTENT.letters.choiceOneMonth },
-  { id: 'one-year', label: CONTENT.letters.choiceOneYear },
-  { id: 'birthday', label: CONTENT.letters.choiceBirthday },
-  { id: 'date', label: CONTENT.letters.choiceDate },
-];
+// Built inside the component (S7): the choice labels follow the
+// active locale, so the list cannot go stale on a language switch.
+function useReturnChoices(): { id: LetterReturnChoice; label: string }[] {
+  const content = useContent();
+  return [
+    { id: 'tomorrow', label: content.letters.choiceTomorrow },
+    { id: 'one-month', label: content.letters.choiceOneMonth },
+    { id: 'one-year', label: content.letters.choiceOneYear },
+    { id: 'birthday', label: content.letters.choiceBirthday },
+    { id: 'date', label: content.letters.choiceDate },
+  ];
+}
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
@@ -64,6 +69,12 @@ export default function LettersScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): all copy and all dates follow the active
+  // locale. Letter text itself is the user's own words — never
+  // translated.
+  const content = useContent();
+  const locale = useLocale();
+  const choices = useReturnChoices();
 
   const [view, setView] = useState<LettersView>('list');
   const [letters, setLetters] = useState<Letter[]>([]);
@@ -98,7 +109,7 @@ export default function LettersScreen() {
   const openLetter = async (letter: Letter) => {
     if (!isLetterReturned(letter)) {
       // Not readable yet. Say so plainly — do not open it early.
-      Alert.alert('', CONTENT.letters.waitingNote(formatLetterDate(letter.returnAt)));
+      Alert.alert('', content.letters.waitingNote(formatLetterDate(letter.returnAt, locale)));
       return;
     }
     setReading(letter);
@@ -111,14 +122,14 @@ export default function LettersScreen() {
 
   const handleSave = async () => {
     if (!draft.trim()) {
-      setComposeError(CONTENT.letters.emptyTextError);
+      setComposeError(content.letters.emptyTextError);
       return;
     }
     if (choice === 'date') {
       const picked = new Date(dateYear, dateMonth, dateDay);
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       if (picked.getTime() <= today.getTime()) {
-        setComposeError(CONTENT.letters.datePastError);
+        setComposeError(content.letters.datePastError);
         return;
       }
     }
@@ -137,8 +148,8 @@ export default function LettersScreen() {
       // Say which it is — never imply a prompt that does not exist.
       setSavedNote(
         saved.notificationId
-          ? CONTENT.letters.savedWithPrompt(formatLetterDate(saved.returnAt))
-          : CONTENT.letters.savedWithoutPrompt(formatLetterDate(saved.returnAt)),
+          ? content.letters.savedWithPrompt(formatLetterDate(saved.returnAt, locale))
+          : content.letters.savedWithoutPrompt(formatLetterDate(saved.returnAt, locale)),
       );
       setDraft('');
       await refresh();
@@ -148,10 +159,10 @@ export default function LettersScreen() {
   };
 
   const handleLetGo = (letter: Letter) => {
-    Alert.alert(CONTENT.letters.letGoTitle, CONTENT.letters.letGoMessage, [
+    Alert.alert(content.letters.letGoTitle, content.letters.letGoMessage, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: CONTENT.letters.letGoButton,
+        text: content.letters.letGoButton,
         style: 'destructive',
         onPress: async () => {
           await deleteLetter(letter.id);
@@ -212,14 +223,14 @@ export default function LettersScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
-            {CONTENT.letters.title}
+            {content.letters.title}
           </Text>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close letters" hitSlop={12}>
-            <Text style={{ color: colors.oceanAccent }}>Close</Text>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={content.ui.letters.closeA11y} hitSlop={12}>
+            <Text style={{ color: colors.oceanAccent }}>{content.ui.common.close}</Text>
           </Pressable>
         </View>
-        <Text style={[styles.intro, { color: colors.secondaryText }]}>{CONTENT.letters.intro}</Text>
-        <Text style={[styles.privacyNote, { color: colors.secondaryText }]}>{CONTENT.letters.privacyNote}</Text>
+        <Text style={[styles.intro, { color: colors.secondaryText }]}>{content.letters.intro}</Text>
+        <Text style={[styles.privacyNote, { color: colors.secondaryText }]}>{content.letters.privacyNote}</Text>
 
         <Pressable
           style={[styles.composeButton, { backgroundColor: colors.sage }]}
@@ -229,21 +240,21 @@ export default function LettersScreen() {
             setView('compose');
           }}
           accessibilityRole="button"
-          accessibilityLabel={CONTENT.letters.writeButton}
+          accessibilityLabel={content.letters.writeButton}
         >
-          <Text style={styles.composeButtonText}>{CONTENT.letters.writeButton}</Text>
+          <Text style={styles.composeButtonText}>{content.letters.writeButton}</Text>
         </Pressable>
 
         {loading ? (
           <ActivityIndicator color={colors.oceanAccent} style={{ marginTop: 32 }} />
         ) : letters.length === 0 ? (
-          <Text style={[styles.emptyText, { color: colors.secondaryText }]}>{CONTENT.letters.emptyList}</Text>
+          <Text style={[styles.emptyText, { color: colors.secondaryText }]}>{content.letters.emptyList}</Text>
         ) : (
           <>
             {arrived.length > 0 && (
               <View style={styles.section}>
                 <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>
-                  {CONTENT.letters.listArrivedHeading}
+                  {content.letters.listArrivedHeading}
                 </Text>
                 {arrived.map((letter) => (
                   <Pressable
@@ -251,13 +262,13 @@ export default function LettersScreen() {
                     style={[styles.letterRow, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
                     onPress={() => openLetter(letter)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Letter arrived ${formatLetterDate(letter.returnAt)}`}
+                    accessibilityLabel={content.ui.letters.arrivedA11y(formatLetterDate(letter.returnAt, locale))}
                   >
                     <Text style={[styles.letterRowDate, { color: colors.text }]}>
-                      {formatLetterDate(letter.returnAt)}
+                      {formatLetterDate(letter.returnAt, locale)}
                     </Text>
                     <Text style={[styles.letterRowSub, { color: colors.secondaryText }]}>
-                      {CONTENT.letters.writtenOn(formatLetterDate(letter.createdAt))}
+                      {content.letters.writtenOn(formatLetterDate(letter.createdAt, locale))}
                     </Text>
                   </Pressable>
                 ))}
@@ -266,7 +277,7 @@ export default function LettersScreen() {
             {waiting.length > 0 && (
               <View style={styles.section}>
                 <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>
-                  {CONTENT.letters.listWaitingHeading}
+                  {content.letters.listWaitingHeading}
                 </Text>
                 {waiting.map((letter) => (
                   <Pressable
@@ -274,13 +285,13 @@ export default function LettersScreen() {
                     style={[styles.letterRow, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
                     onPress={() => openLetter(letter)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Letter arriving ${formatLetterDate(letter.returnAt)}`}
+                    accessibilityLabel={content.ui.letters.arrivingA11y(formatLetterDate(letter.returnAt, locale))}
                   >
                     <Text style={[styles.letterRowDate, { color: colors.text }]}>
-                      {CONTENT.letters.arrivesOn(formatLetterDate(letter.returnAt))}
+                      {content.letters.arrivesOn(formatLetterDate(letter.returnAt, locale))}
                     </Text>
                     <Text style={[styles.letterRowSub, { color: colors.secondaryText }]}>
-                      {CONTENT.letters.writtenOn(formatLetterDate(letter.createdAt))}
+                      {content.letters.writtenOn(formatLetterDate(letter.createdAt, locale))}
                     </Text>
                   </Pressable>
                 ))}
@@ -303,39 +314,39 @@ export default function LettersScreen() {
           onPress={() => setView('list')}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Back to your letters"
+          accessibilityLabel={content.ui.letters.backA11y}
           hitSlop={12}
         >
-          <Text style={{ color: colors.oceanAccent }}>← {CONTENT.letters.backToLetters}</Text>
+          <Text style={{ color: colors.oceanAccent }}>← {content.letters.backToLetters}</Text>
         </Pressable>
 
         <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
-          {CONTENT.letters.composeTitle}
+          {content.letters.composeTitle}
         </Text>
-        <Text style={[styles.privacyNote, { color: colors.secondaryText }]}>{CONTENT.letters.privacyNote}</Text>
+        <Text style={[styles.privacyNote, { color: colors.secondaryText }]}>{content.letters.privacyNote}</Text>
 
         {savedNote ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
             <Text style={[styles.savedTitle, { color: colors.text, fontFamily: LighthouseFonts.headingMedium }]}>
-              {CONTENT.letters.savedTitle}
+              {content.letters.savedTitle}
             </Text>
             <Text style={[styles.savedNote, { color: colors.secondaryText }]}>{savedNote}</Text>
             <Pressable
               style={[styles.composeButton, { backgroundColor: colors.sage, marginTop: 16 }]}
               onPress={() => setView('list')}
               accessibilityRole="button"
-              accessibilityLabel={CONTENT.letters.backToLetters}
+              accessibilityLabel={content.letters.backToLetters}
             >
-              <Text style={styles.composeButtonText}>{CONTENT.letters.backToLetters}</Text>
+              <Text style={styles.composeButtonText}>{content.letters.backToLetters}</Text>
             </Pressable>
           </View>
         ) : (
           <>
             <TextInput
               style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-              placeholder={CONTENT.letters.composePlaceholder}
+              placeholder={content.letters.composePlaceholder}
               placeholderTextColor={colors.secondaryText}
-              accessibilityLabel="Your letter"
+              accessibilityLabel={content.ui.letters.letterA11y}
               multiline
               value={draft}
               onChangeText={(t) => {
@@ -345,10 +356,10 @@ export default function LettersScreen() {
             />
 
             <Text style={[styles.sectionLabel, { color: colors.secondaryText, marginTop: 8 }]}>
-              {CONTENT.letters.returnLabel}
+              {content.letters.returnLabel}
             </Text>
             <View style={styles.choiceList}>
-              {CHOICES.map((c) => {
+              {choices.map((c) => {
                 const selected = choice === c.id;
                 return (
                   <Pressable
@@ -373,18 +384,18 @@ export default function LettersScreen() {
             {choice === 'birthday' && (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
                 {stepper(
-                  CONTENT.letters.monthLabel,
-                  shortMonthName(birthdayMonth),
+                  content.letters.monthLabel,
+                  shortMonthName(birthdayMonth, locale),
                   () => setBirthdayMonth((m) => (m + 11) % 12),
                   () => setBirthdayMonth((m) => (m + 1) % 12),
-                  'Birthday month',
+                  content.ui.letters.birthdayMonthA11y,
                 )}
                 {stepper(
-                  CONTENT.letters.dayLabel,
+                  content.letters.dayLabel,
                   String(birthdayDay),
                   () => setBirthdayDay((d) => clampDay(now.getFullYear(), birthdayMonth, d - 1)),
                   () => setBirthdayDay((d) => clampDay(now.getFullYear(), birthdayMonth, d + 1)),
-                  'Birthday day',
+                  content.ui.letters.birthdayDayA11y,
                 )}
               </View>
             )}
@@ -392,15 +403,15 @@ export default function LettersScreen() {
             {choice === 'date' && (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
                 {stepper(
-                  CONTENT.letters.dayLabel,
+                  content.letters.dayLabel,
                   String(dateDay),
                   () => setDateDay((d) => clampDay(dateYear, dateMonth, d - 1)),
                   () => setDateDay((d) => clampDay(dateYear, dateMonth, d + 1)),
-                  'Return day',
+                  content.ui.letters.returnDayA11y,
                 )}
                 {stepper(
-                  CONTENT.letters.monthLabel,
-                  shortMonthName(dateMonth),
+                  content.letters.monthLabel,
+                  shortMonthName(dateMonth, locale),
                   () => {
                     setDateMonth((m) => (m + 11) % 12);
                     setDateDay((d) => clampDay(dateYear, (dateMonth + 11) % 12, d));
@@ -409,14 +420,14 @@ export default function LettersScreen() {
                     setDateMonth((m) => (m + 1) % 12);
                     setDateDay((d) => clampDay(dateYear, (dateMonth + 1) % 12, d));
                   },
-                  'Return month',
+                  content.ui.letters.returnMonthA11y,
                 )}
                 {stepper(
-                  CONTENT.letters.yearLabel,
+                  content.letters.yearLabel,
                   String(dateYear),
                   () => setDateYear((y) => Math.max(now.getFullYear(), y - 1)),
                   () => setDateYear((y) => Math.min(now.getFullYear() + 10, y + 1)),
-                  'Return year',
+                  content.ui.letters.returnYearA11y,
                 )}
               </View>
             )}
@@ -430,12 +441,12 @@ export default function LettersScreen() {
               onPress={handleSave}
               disabled={saving}
               accessibilityRole="button"
-              accessibilityLabel={CONTENT.letters.saveButton}
+              accessibilityLabel={content.letters.saveButton}
             >
               {saving ? (
                 <ActivityIndicator color="#2F3A45" size="small" />
               ) : (
-                <Text style={styles.composeButtonText}>{CONTENT.letters.saveButton}</Text>
+                <Text style={styles.composeButtonText}>{content.letters.saveButton}</Text>
               )}
             </Pressable>
           </>
@@ -455,16 +466,16 @@ export default function LettersScreen() {
           }}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Back to your letters"
+          accessibilityLabel={content.ui.letters.backA11y}
           hitSlop={12}
         >
-          <Text style={{ color: colors.oceanAccent }}>← {CONTENT.letters.backToLetters}</Text>
+          <Text style={{ color: colors.oceanAccent }}>← {content.letters.backToLetters}</Text>
         </Pressable>
 
         <Text style={[styles.readWhen, { color: colors.secondaryText }]}>
-          {CONTENT.letters.writtenOn(formatLetterDate(reading.createdAt))}
+          {content.letters.writtenOn(formatLetterDate(reading.createdAt, locale))}
           {'\n'}
-          {CONTENT.letters.arrivedOn(formatLetterDate(reading.returnAt))}
+          {content.letters.arrivedOn(formatLetterDate(reading.returnAt, locale))}
         </Text>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
@@ -486,17 +497,17 @@ export default function LettersScreen() {
               setView('list');
             }}
             accessibilityRole="button"
-            accessibilityLabel={CONTENT.letters.keepButton}
+            accessibilityLabel={content.letters.keepButton}
           >
-            <Text style={styles.composeButtonText}>{CONTENT.letters.keepButton}</Text>
+            <Text style={styles.composeButtonText}>{content.letters.keepButton}</Text>
           </Pressable>
           <Pressable
             style={[styles.letGoButton, { borderColor: colors.dangerAccent }]}
             onPress={() => handleLetGo(reading)}
             accessibilityRole="button"
-            accessibilityLabel={CONTENT.letters.letGoButton}
+            accessibilityLabel={content.letters.letGoButton}
           >
-            <Text style={[styles.letGoText, { color: colors.dangerAccent }]}>{CONTENT.letters.letGoButton}</Text>
+            <Text style={[styles.letGoText, { color: colors.dangerAccent }]}>{content.letters.letGoButton}</Text>
           </Pressable>
         </View>
       </ScrollView>

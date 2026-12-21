@@ -20,7 +20,7 @@ import { buildWidgetPayload, writeWidgetPayload } from '@/src/lib/widgetData';
 // only when there is a pattern or a resurface to show.
 import { computeStrengthPattern, pickResurfaceEntry, type StrengthPattern } from '@/src/lib/rememberPlus';
 import { loadLetters, isLetterReturned } from '@/src/lib/letters';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent, useLocale } from '@/src/lib/locale';
 
 type RememberEntry = { text: string; createdAt: string };
 
@@ -28,6 +28,12 @@ export default function TodayScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): all copy on this screen follows the active
+  // locale. The lighthouse itself arrives already localised from
+  // pickLighthouseOfDay — `displayName` is shown, `name` stays the
+  // stable English strength key for lookups.
+  const content = useContent();
+  const locale = useLocale();
 
   const [lighthouse, setLighthouse] = useState<Lighthouse | null>(null);
   // "Too big to believe today?" — which version of the reminder is
@@ -150,7 +156,7 @@ export default function TodayScreen() {
     try {
       const strengthResult = await findOrCreateStrength(lighthouse.name);
       if (!strengthResult.success || !strengthResult.strength) {
-        Alert.alert('', "That didn't save — mind trying again in a moment?");
+        Alert.alert('', content.ui.common.saveFailed);
         return;
       }
       const result = await createEntry(reflectionText, strengthResult.strength.id, 'daily_reflect');
@@ -162,7 +168,7 @@ export default function TodayScreen() {
         // Log the real error for debugging; never show technical error
         // strings to the user (09-copy-guidelines.md).
         console.error('Save reflection failed:', result.error);
-        Alert.alert('', "That didn't save — mind trying again in a moment?");
+        Alert.alert('', content.ui.common.saveFailed);
       }
     } finally {
       setSaving(false);
@@ -193,7 +199,7 @@ export default function TodayScreen() {
         <Animated.View style={{ opacity: fade, transform: [{ translateY: rise }], width: '100%' }}>
           <View style={styles.hero}>
             <LighthouseMark color={colors.oceanAccent} />
-            <Text style={[styles.eyebrow, { color: colors.secondaryText }]}>TODAY</Text>
+            <Text style={[styles.eyebrow, { color: colors.secondaryText }]}>{content.ui.today.eyebrow}</Text>
             {/* Closed-test fix (Aug 2026): the daily check-in heading
                 ("Lighthouse" / long strength names such as "Beginning
                 Again") broke mid-word on narrow screens with enlarged
@@ -205,12 +211,12 @@ export default function TodayScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.7}
             >
-              {lighthouse.name}
+              {lighthouse.displayName}
             </Text>
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
-            <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Today's Reminder</Text>
+            <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.ui.today.reminderCardLabel}</Text>
             <Text style={[styles.reminderText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
               "{showingSmaller ? lighthouse.smaller : lighthouse.reminder}"
             </Text>
@@ -221,7 +227,7 @@ export default function TodayScreen() {
                 one is showing. */}
             <View style={[styles.promptRule, { backgroundColor: colors.border }]} />
             <Text style={[styles.reflectionPrompt, { color: colors.secondaryText }]}>
-              {CONTENT.today.reflectionPrompt}
+              {content.today.reflectionPrompt}
             </Text>
           </View>
 
@@ -233,11 +239,11 @@ export default function TodayScreen() {
             style={styles.tooBigButton}
             onPress={() => setShowingSmaller((v) => !v)}
             accessibilityRole="button"
-            accessibilityLabel={showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+            accessibilityLabel={showingSmaller ? content.today.backToFirstLabel : content.today.tooBigLabel}
             hitSlop={8}
           >
             <Text style={[styles.tooBigText, { color: colors.secondaryText }]}>
-              {showingSmaller ? CONTENT.today.backToFirstLabel : CONTENT.today.tooBigLabel}
+              {showingSmaller ? content.today.backToFirstLabel : content.today.tooBigLabel}
             </Text>
           </Pressable>
 
@@ -246,24 +252,24 @@ export default function TodayScreen() {
               style={[styles.reflectButton, { borderColor: colors.oceanAccent }]}
               onPress={() => setIsReflecting(true)}
               accessibilityRole="button"
-              accessibilityLabel="Reflect on today's reminder"
+              accessibilityLabel={content.ui.today.reflectA11y}
             >
-              <Text style={[styles.reflectButtonText, { color: colors.oceanAccent }]}>Reflect</Text>
+              <Text style={[styles.reflectButtonText, { color: colors.oceanAccent }]}>{content.ui.today.reflectButton}</Text>
             </Pressable>
           ) : (
             <View
               style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}
               onLayout={(e) => { reflectCardY.current = e.nativeEvent.layout.y; }}
             >
-              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Reflect</Text>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.ui.today.reflectTitle}</Text>
               <Text style={[styles.prompt, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
                 {lighthouse.reflection}
               </Text>
               <TextInput
                 style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-                placeholder="Share a moment..."
+                placeholder={content.ui.today.reflectPlaceholder}
                 placeholderTextColor={colors.secondaryText}
-                accessibilityLabel="Your reflection"
+                accessibilityLabel={content.ui.today.reflectionA11y}
                 multiline
                 value={reflectionText}
                 onChangeText={setReflectionText}
@@ -281,19 +287,19 @@ export default function TodayScreen() {
                   onPress={() => { setIsReflecting(false); setReflectionText(''); }}
                   style={styles.cancelButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Cancel, discard this reflection"
+                  accessibilityLabel={content.ui.today.cancelA11y}
                   hitSlop={8}
                 >
-                  <Text style={{ color: colors.secondaryText }}>Cancel</Text>
+                  <Text style={{ color: colors.secondaryText }}>{content.ui.common.cancel}</Text>
                 </Pressable>
                 <Pressable
                   style={[styles.saveButton, { backgroundColor: colors.sage, opacity: !reflectionText.trim() || saving ? 0.5 : 1 }]}
                   onPress={handleSaveReflection}
                   disabled={!reflectionText.trim() || saving}
                   accessibilityRole="button"
-                  accessibilityLabel="Save reflection"
+                  accessibilityLabel={content.ui.today.saveReflectionA11y}
                 >
-                  {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>Save Reflection</Text>}
+                  {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>{content.ui.today.saveReflectionButton}</Text>}
                 </Pressable>
               </View>
             </View>
@@ -301,12 +307,12 @@ export default function TodayScreen() {
 
           {rememberEntry && (
             <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
-              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Remember</Text>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.ui.today.rememberTitle}</Text>
               <Text style={[styles.rememberText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
                 "{rememberEntry.text}"
               </Text>
               <Text style={[styles.rememberWhen, { color: colors.secondaryText }]}>
-                {formatRelativeTime(rememberEntry.createdAt)}
+                {formatRelativeTime(rememberEntry.createdAt, locale)}
               </Text>
             </View>
           )}
@@ -318,10 +324,10 @@ export default function TodayScreen() {
               notification, no badge, no score. */}
           {rememberPlus && (rememberPlus.pattern || rememberPlus.resurface) && (
             <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
-              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{CONTENT.rememberPlus.title}</Text>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.rememberPlus.title}</Text>
               {rememberPlus.pattern && (
                 <Text style={[styles.rememberPlusPattern, { color: colors.text }]}>
-                  {CONTENT.rememberPlus.patternLine(rememberPlus.pattern.strengthName, rememberPlus.pattern.count)}
+                  {content.rememberPlus.patternLine(rememberPlus.pattern.strengthName, rememberPlus.pattern.count)}
                 </Text>
               )}
               {rememberPlus.pattern && rememberPlus.resurface && (
@@ -330,7 +336,7 @@ export default function TodayScreen() {
               {rememberPlus.resurface && (
                 <View>
                   <Text style={[styles.rememberPlusLead, { color: colors.secondaryText }]}>
-                    {CONTENT.rememberPlus.resurfaceLead(formatRelativeTime(rememberPlus.resurface.createdAt))}
+                    {content.rememberPlus.resurfaceLead(formatRelativeTime(rememberPlus.resurface.createdAt, locale))}
                   </Text>
                   <Text style={[styles.rememberText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
                     "{rememberPlus.resurface.text}"
@@ -342,12 +348,12 @@ export default function TodayScreen() {
 
           {evidenceCount > 0 && (
             <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
-              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>Evidence</Text>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.ui.today.evidenceTitle}</Text>
               <Text style={[styles.evidenceName, { color: colors.text, fontFamily: LighthouseFonts.headingMedium }]}>
-                {lighthouse.name}
+                {lighthouse.displayName}
               </Text>
               <Text style={[styles.evidenceCount, { color: colors.secondaryText }]}>
-                Recognised {evidenceCount} {evidenceCount === 1 ? 'time' : 'times'}
+                {content.ui.today.evidenceCountLine(evidenceCount)}
               </Text>
               <Text style={[styles.stars, { color: colors.sandAccent }]} aria-hidden>
                 {'★'.repeat(filledStars)}{'☆'.repeat(5 - filledStars)}
@@ -361,11 +367,11 @@ export default function TodayScreen() {
               invitation, not an empty state to fix. */}
           {letterSummary !== null && (
             <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.shadow, borderColor: colors.border }]}>
-              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{CONTENT.letters.title}</Text>
+              <Text style={[styles.cardLabel, { color: colors.secondaryText }]}>{content.letters.title}</Text>
               <Text style={[styles.lettersText, { color: colors.text }]}>
                 {letterSummary.waiting === 0 && letterSummary.arrived === 0
-                  ? CONTENT.letters.noLetters
-                  : CONTENT.letters.countLine(letterSummary.waiting, letterSummary.arrived)}
+                  ? content.letters.noLetters
+                  : content.letters.countLine(letterSummary.waiting, letterSummary.arrived)}
               </Text>
               <Pressable
                 style={[styles.lettersButton, { borderColor: colors.oceanAccent }]}
@@ -373,14 +379,14 @@ export default function TodayScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   letterSummary.waiting === 0 && letterSummary.arrived === 0
-                    ? CONTENT.letters.writeButton
-                    : CONTENT.letters.openButton
+                    ? content.letters.writeButton
+                    : content.letters.openButton
                 }
               >
                 <Text style={[styles.lettersButtonText, { color: colors.oceanAccent }]}>
                   {letterSummary.waiting === 0 && letterSummary.arrived === 0
-                    ? CONTENT.letters.writeButton
-                    : CONTENT.letters.openButton}
+                    ? content.letters.writeButton
+                    : content.letters.openButton}
                 </Text>
               </Pressable>
             </View>
@@ -390,8 +396,7 @@ export default function TodayScreen() {
             <View style={styles.footer}>
               <View style={[styles.footerRule, { backgroundColor: colors.border }]} />
               <Text style={[styles.footerText, { color: colors.secondaryText }]}>
-                You have quietly returned here {visitCount} {visitCount === 1 ? 'time' : 'times'}.{'\n'}
-                Every one of them mattered.
+                {content.ui.today.footerLine(visitCount)}
               </Text>
               <View style={[styles.footerRule, { backgroundColor: colors.border }]} />
             </View>

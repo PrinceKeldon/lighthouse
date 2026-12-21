@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CONTENT } from '@/src/constants/Content';
+import { useContent } from '@/src/lib/locale';
 import { LighthousePaper, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useEntries } from '@/src/hooks/useEntries';
@@ -11,13 +11,17 @@ import { LighthouseMark } from '@/src/components/LighthouseMark';
 // Light starter suggestions only — per 06-user-journeys.md, the app
 // offers a few gentle tags or the user names their own. Never a full
 // category picker; this is not configuration, it's a light nudge after
-// the entry itself has already been written.
-const STARTER_SUGGESTIONS = ['Courage', 'Patience', 'Showing Up'];
+// the entry itself has already been written. They live in
+// CONTENT.ui.onboarding (S7, localised): a German user is offered
+// 'Mut' / 'Geduld' / 'Dranbleiben', and names their own strength in
+// whichever language they think in — user content is never
+// translated.
 
 export default function OnboardingScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  const content = useContent();
   const [checkingReturningUser, setCheckingReturningUser] = useState(true);
   const [step, setStep] = useState<'intro' | 'entry' | 'strength'>('intro');
   const [entry, setEntry] = useState('');
@@ -56,7 +60,7 @@ export default function OnboardingScreen() {
 
     const strengthResult = await findOrCreateStrength(strengthName);
     if (!strengthResult.success || !strengthResult.strength) {
-      Alert.alert('', "That didn't save — mind trying again in a moment?");
+      Alert.alert('', content.ui.common.saveFailed);
       return;
     }
 
@@ -64,7 +68,7 @@ export default function OnboardingScreen() {
     if (result.success) {
       router.replace('/(tabs)');
     } else {
-      Alert.alert('', "That didn't save — mind trying again in a moment?");
+      Alert.alert('', content.ui.common.saveFailed);
     }
   };
 
@@ -82,40 +86,35 @@ export default function OnboardingScreen() {
             adjustsFontSizeToFit
             minimumFontScale={0.7}
           >
-            Welcome to Lighthouse
+            {content.ui.onboarding.introTitle}
           </Text>
           <Text style={[styles.introBody, { color: colors.text }]}>
-            Lighthouse is an affirmation app and a wellbeing companion — one
-            gentle line each morning, and a small daily habit of noticing the
-            proof, already in your life, that it might be true.
+            {content.ui.onboarding.introBody}
           </Text>
 
           <View style={styles.introSteps}>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              1️⃣  Begin: each morning starts with a gentle affirmation — small
-              and specific, written to be believed.
+              {content.ui.onboarding.step1}
             </Text>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              2️⃣  Reflect: capture one small piece of evidence from today —
-              something you did, survived, or noticed.
+              {content.ui.onboarding.step2}
             </Text>
             <Text style={[styles.introStep, { color: colors.text }]}>
-              3️⃣  Remember: Lighthouse keeps it, and shows it back to you later —
-              moments from your own life, reminding you who you already are.
+              {content.ui.onboarding.step3}
             </Text>
           </View>
 
           <Text style={[styles.introBody, { color: colors.secondaryText }]}>
-            No right answers. Just you, noticing you.
+            {content.ui.onboarding.introClose}
           </Text>
 
           <Pressable
             style={[styles.button, { backgroundColor: colors.sage }]}
             onPress={() => setStep('entry')}
             accessibilityRole="button"
-            accessibilityLabel="Let's try it"
+            accessibilityLabel={content.ui.onboarding.tryItButton}
           >
-            <Text style={styles.buttonText}>Let's try it</Text>
+            <Text style={styles.buttonText}>{content.ui.onboarding.tryItButton}</Text>
           </Pressable>
         </ScrollView>
       </View>
@@ -135,14 +134,14 @@ export default function OnboardingScreen() {
         >
           <LighthouseMark color={colors.oceanAccent} />
           <Text style={[styles.prompt, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>
-            {CONTENT.onboarding.prompt}
+            {content.onboarding.prompt}
           </Text>
 
           <TextInput
             style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
-            placeholder="Write it here..."
+            placeholder={content.ui.onboarding.entryPlaceholder}
             placeholderTextColor={colors.secondaryText}
-            accessibilityLabel="One thing you're quietly proud of"
+            accessibilityLabel={content.ui.onboarding.entryA11y}
             multiline
             value={entry}
             onChangeText={setEntry}
@@ -153,9 +152,9 @@ export default function OnboardingScreen() {
             onPress={handleContinueToStrength}
             disabled={!entry.trim()}
             accessibilityRole="button"
-            accessibilityLabel="Continue to naming your strength"
+            accessibilityLabel={content.ui.onboarding.continueA11y}
           >
-            <Text style={styles.buttonText}>Continue</Text>
+            <Text style={styles.buttonText}>{content.ui.onboarding.continueButton}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -173,14 +172,14 @@ export default function OnboardingScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={[styles.prompt, { color: colors.text, fontFamily: LighthouseFonts.headingMedium }]}>
-          What does this say about you?
+          {content.ui.onboarding.strengthTitle}
         </Text>
         <Text style={[styles.subtext, { color: colors.secondaryText }]}>
-          Pick one, or name your own.
+          {content.ui.onboarding.strengthSub}
         </Text>
 
         <View style={styles.chipRow}>
-          {STARTER_SUGGESTIONS.map((suggestion) => (
+          {content.ui.onboarding.starterSuggestions.map((suggestion) => (
             <Pressable
               key={suggestion}
               style={[
@@ -215,12 +214,12 @@ export default function OnboardingScreen() {
           onPress={handleComplete}
           disabled={!strengthName.trim() || loading}
           accessibilityRole="button"
-          accessibilityLabel="Finish and open Lighthouse"
+          accessibilityLabel={content.ui.onboarding.finishA11y}
         >
           {loading ? (
             <ActivityIndicator color="white" />
           ) : (
-            <Text style={styles.buttonText}>Continue</Text>
+            <Text style={styles.buttonText}>{content.ui.onboarding.continueButton}</Text>
           )}
         </Pressable>
       </ScrollView>

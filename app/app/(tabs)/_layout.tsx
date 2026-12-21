@@ -4,10 +4,13 @@ import { Text } from 'react-native';
 import { LighthousePaper } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useClientOnlyValue } from '@/src/components/useClientOnlyValue';
+import { useContent } from '@/src/lib/locale';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): tab titles follow the active locale.
+  const content = useContent();
 
   return (
     <Tabs
@@ -23,24 +26,24 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Today',
-          tabBarAccessibilityLabel: 'Today',
+          title: content.ui.tabs.today,
+          tabBarAccessibilityLabel: content.ui.tabs.today,
           tabBarIcon: ({ color }) => <Text style={{ color }}>☀️</Text>,
         }}
       />
       <Tabs.Screen
         name="strengths"
         options={{
-          title: 'Strengths',
-          tabBarAccessibilityLabel: 'Strengths',
+          title: content.ui.tabs.strengths,
+          tabBarAccessibilityLabel: content.ui.tabs.strengths,
           tabBarIcon: ({ color }) => <Text style={{ color }}>🌿</Text>,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
-          tabBarAccessibilityLabel: 'Settings',
+          title: content.ui.tabs.settings,
+          tabBarAccessibilityLabel: content.ui.tabs.settings,
           tabBarIcon: ({ color }) => <Text style={{ color }}>⚙️</Text>,
         }}
       />

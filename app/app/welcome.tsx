@@ -6,6 +6,7 @@ import { useColorScheme } from '@/src/components/useColorScheme';
 import { LighthouseMark } from '@/src/components/LighthouseMark';
 import { ensureSession } from '@/src/api/supabase';
 import { reportError } from '@/src/lib/errorReporting';
+import { useContent } from '@/src/lib/locale';
 
 // Kept intentionally simple: a warm minimum display time, not a hard
 // requirement — someone in a hurry can tap through immediately. The
@@ -18,6 +19,9 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme();
   const colors = LighthousePaper[colorScheme === 'dark' ? 'dark' : 'light'];
+  // Localised (S7): the tagline and accessibility labels follow the
+  // active locale — German-first on a German device.
+  const content = useContent();
 
   const fade = useRef(new Animated.Value(0)).current;
   const [minDisplayElapsed, setMinDisplayElapsed] = useState(false);
@@ -52,8 +56,8 @@ export default function WelcomeScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       onPress={() => setMinDisplayElapsed(true)}
       accessibilityRole="button"
-      accessibilityLabel="Continue to Lighthouse"
-      accessibilityHint="Tap anywhere to continue"
+      accessibilityLabel={content.ui.welcome.continueA11y}
+      accessibilityHint={content.ui.welcome.continueHint}
     >
       <Animated.View style={{ opacity: fade, alignItems: 'center' }}>
         <LighthouseMark color={colors.oceanAccent} scale={4} />
@@ -73,9 +77,7 @@ export default function WelcomeScreen() {
         <Text
           style={[styles.tagline, { color: colors.secondaryText, fontFamily: LighthouseFonts.quote }]}
         >
-          An affirmation app and a wellbeing companion. One gentle line
-          each morning — and proof from your own life that it might
-          already be true.
+          {content.ui.welcome.tagline}
         </Text>
       </Animated.View>
     </Pressable>
