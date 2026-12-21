@@ -28,6 +28,7 @@ import {
 } from './reflectionReminders';
 import { clearWidgetData } from './widgetData';
 import { clearLettersOnDelete } from './letters';
+import { clearAppLockLocalData } from './appLock';
 
 // Device-local visit counter (Today screen). Same key as
 // app/(tabs)/index.tsx — kept in sync by hand; if the key ever
@@ -77,7 +78,19 @@ export async function clearLocalDataOnDelete(): Promise<void> {
     reportError(e, 'delete-clear-letters');
   }
 
-  // 5. The anonymous install id (errorReporting) is deliberately NOT
+  // 5. The app lock setting (S8, device-local, SecureStore): a lock
+  //    outliving the account would ask the next install's owner for
+  //    a device credential before an empty app — confusing at best.
+  //    Clearing it means a fresh start begins unlocked, as it
+  //    should; the new account can turn the lock on again in
+  //    Settings.
+  try {
+    await clearAppLockLocalData();
+  } catch (e) {
+    reportError(e, 'delete-clear-app-lock');
+  }
+
+  // 6. The anonymous install id (errorReporting) is deliberately NOT
   //    deleted: it identifies the install, not the person, and keeping
   //    it means a crash in the deletion flow itself can still be
   //    correlated. It carries no account data.
