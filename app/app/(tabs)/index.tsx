@@ -157,6 +157,8 @@ export default function TodayScreen() {
             <Pressable
               style={[styles.reflectButton, { borderColor: colors.oceanAccent }]}
               onPress={() => setIsReflecting(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Reflect on today's reminder"
             >
               <Text style={[styles.reflectButtonText, { color: colors.oceanAccent }]}>Reflect</Text>
             </Pressable>
@@ -173,6 +175,7 @@ export default function TodayScreen() {
                 style={[styles.input, { color: colors.text, borderColor: colors.border }]}
                 placeholder="Share a moment..."
                 placeholderTextColor={colors.secondaryText}
+                accessibilityLabel="Your reflection"
                 multiline
                 value={reflectionText}
                 onChangeText={setReflectionText}
@@ -186,13 +189,21 @@ export default function TodayScreen() {
                 }}
               />
               <View style={styles.reflectActions}>
-                <Pressable onPress={() => { setIsReflecting(false); setReflectionText(''); }} style={styles.cancelButton}>
+                <Pressable
+                  onPress={() => { setIsReflecting(false); setReflectionText(''); }}
+                  style={styles.cancelButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel, discard this reflection"
+                  hitSlop={8}
+                >
                   <Text style={{ color: colors.secondaryText }}>Cancel</Text>
                 </Pressable>
                 <Pressable
                   style={[styles.saveButton, { backgroundColor: colors.sage, opacity: !reflectionText.trim() || saving ? 0.5 : 1 }]}
                   onPress={handleSaveReflection}
                   disabled={!reflectionText.trim() || saving}
+                  accessibilityRole="button"
+                  accessibilityLabel="Save reflection"
                 >
                   {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>Save Reflection</Text>}
                 </Pressable>
@@ -221,7 +232,7 @@ export default function TodayScreen() {
               <Text style={[styles.evidenceCount, { color: colors.secondaryText }]}>
                 Recognised {evidenceCount} {evidenceCount === 1 ? 'time' : 'times'}
               </Text>
-              <Text style={[styles.stars, { color: colors.sandAccent }]}>
+              <Text style={[styles.stars, { color: colors.sandAccent }]} aria-hidden>
                 {'★'.repeat(filledStars)}{'☆'.repeat(5 - filledStars)}
               </Text>
             </View>

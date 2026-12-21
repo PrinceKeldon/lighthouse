@@ -51,6 +51,9 @@ export default function WelcomeScreen() {
     <Pressable
       style={[styles.container, { backgroundColor: colors.background }]}
       onPress={() => setMinDisplayElapsed(true)}
+      accessibilityRole="button"
+      accessibilityLabel="Continue to Lighthouse"
+      accessibilityHint="Tap anywhere to continue"
     >
       <Animated.View style={{ opacity: fade, alignItems: 'center' }}>
         <LighthouseMark color={colors.oceanAccent} scale={4} />

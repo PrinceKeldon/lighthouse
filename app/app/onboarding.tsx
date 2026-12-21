@@ -112,6 +112,8 @@ export default function OnboardingScreen() {
           <Pressable
             style={[styles.button, { backgroundColor: colors.sage }]}
             onPress={() => setStep('entry')}
+            accessibilityRole="button"
+            accessibilityLabel="Let's try it"
           >
             <Text style={styles.buttonText}>Let's try it</Text>
           </Pressable>
@@ -140,6 +142,7 @@ export default function OnboardingScreen() {
             style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
             placeholder="Write it here..."
             placeholderTextColor={colors.secondaryText}
+            accessibilityLabel="One thing you're quietly proud of"
             multiline
             value={entry}
             onChangeText={setEntry}
@@ -149,6 +152,8 @@ export default function OnboardingScreen() {
             style={[styles.button, { backgroundColor: colors.sage, opacity: !entry.trim() ? 0.5 : 1 }]}
             onPress={handleContinueToStrength}
             disabled={!entry.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Continue to naming your strength"
           >
             <Text style={styles.buttonText}>Continue</Text>
           </Pressable>
@@ -186,6 +191,8 @@ export default function OnboardingScreen() {
                 },
               ]}
               onPress={() => setStrengthName(suggestion)}
+              accessibilityRole="button"
+              accessibilityLabel={`Name this strength ${suggestion}`}
             >
               <Text style={{ color: strengthName === suggestion ? '#2F3A45' : colors.oceanAccent }}>
                 {suggestion}
@@ -198,6 +205,7 @@ export default function OnboardingScreen() {
           style={[styles.input, styles.strengthInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
           placeholder="Or name your own..."
           placeholderTextColor={colors.secondaryText}
+          accessibilityLabel="Name your own strength"
           value={strengthName}
           onChangeText={setStrengthName}
         />
@@ -206,6 +214,8 @@ export default function OnboardingScreen() {
           style={[styles.button, { backgroundColor: colors.sage, opacity: loading || !strengthName.trim() ? 0.7 : 1 }]}
           onPress={handleComplete}
           disabled={!strengthName.trim() || loading}
+          accessibilityRole="button"
+          accessibilityLabel="Finish and open Lighthouse"
         >
           {loading ? (
             <ActivityIndicator color="white" />

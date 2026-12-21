@@ -24,6 +24,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Today',
+          tabBarAccessibilityLabel: 'Today',
           tabBarIcon: ({ color }) => <Text style={{ color }}>☀️</Text>,
         }}
       />
@@ -31,6 +32,7 @@ export default function TabLayout() {
         name="strengths"
         options={{
           title: 'Strengths',
+          tabBarAccessibilityLabel: 'Strengths',
           tabBarIcon: ({ color }) => <Text style={{ color }}>🌿</Text>,
         }}
       />
@@ -38,6 +40,7 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: 'Settings',
+          tabBarAccessibilityLabel: 'Settings',
           tabBarIcon: ({ color }) => <Text style={{ color }}>⚙️</Text>,
         }}
       />

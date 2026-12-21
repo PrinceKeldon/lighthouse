@@ -192,6 +192,8 @@ export default function SettingsScreen() {
               value={reminderSettings?.enabled ?? false}
               disabled={reminderSettings === null || remindersBusy}
               onValueChange={handleReminderToggle}
+              accessibilityLabel="Reflection reminders"
+              accessibilityHint="One quiet prompt a day, at a random time inside hours you choose"
               trackColor={{ false: colors.border, true: colors.sage }}
               thumbColor={colors.background}
               ios_backgroundColor={colors.border}
@@ -209,7 +211,11 @@ export default function SettingsScreen() {
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('startHour', -1)}
                     disabled={remindersBusy}
+                    accessibilityRole="button"
                     accessibilityLabel="Earlier start hour"
+                    // 36dp visual, 48dp touch target (WCAG / Material
+                    // minimum) via hitSlop — same for all four steppers.
+                    hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>−</Text>
                   </Pressable>
@@ -220,7 +226,9 @@ export default function SettingsScreen() {
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('startHour', 1)}
                     disabled={remindersBusy}
+                    accessibilityRole="button"
                     accessibilityLabel="Later start hour"
+                    hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>+</Text>
                   </Pressable>
@@ -233,7 +241,9 @@ export default function SettingsScreen() {
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('endHour', -1)}
                     disabled={remindersBusy}
+                    accessibilityRole="button"
                     accessibilityLabel="Earlier end hour"
+                    hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>−</Text>
                   </Pressable>
@@ -244,7 +254,9 @@ export default function SettingsScreen() {
                     style={[styles.stepperButton, { borderColor: colors.border }]}
                     onPress={() => handleHourChange('endHour', 1)}
                     disabled={remindersBusy}
+                    accessibilityRole="button"
                     accessibilityLabel="Later end hour"
+                    hitSlop={6}
                   >
                     <Text style={[styles.stepperButtonText, { color: colors.text }]}>+</Text>
                   </Pressable>
@@ -261,7 +273,11 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>Subscription</Text>
 
-        <View style={[styles.tierCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
+        <View
+          style={[styles.tierCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
+          accessible
+          accessibilityLabel={loading ? 'Current plan: loading' : `Current plan: ${tier}`}
+        >
           <Text style={[styles.tierLabel, { color: colors.secondaryText }]}>{CONTENT.settings.subscription.label}</Text>
           <Text style={[styles.tierValue, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
             {loading ? 'Loading...' : tier.charAt(0).toUpperCase() + tier.slice(1)}
@@ -271,6 +287,8 @@ export default function SettingsScreen() {
         <Pressable
           style={[styles.supportButton, { backgroundColor: colors.sage }]}
           onPress={handleSupportPress}
+          accessibilityRole="button"
+          accessibilityLabel="Support Lighthouse"
         >
           <Text style={styles.supportButtonText}>{CONTENT.settings.subscription.supportButton}</Text>
         </Pressable>
@@ -291,6 +309,9 @@ export default function SettingsScreen() {
           style={[styles.deleteButton, { borderColor: colors.dangerAccent, opacity: deleting ? 0.5 : 1 }]}
           onPress={handleDeleteAccount}
           disabled={deleting}
+          accessibilityRole="button"
+          accessibilityLabel="Delete account and all data"
+          accessibilityHint="Permanently deletes your account, entries and strengths. This cannot be undone."
         >
           {deleting ? (
             <ActivityIndicator color={colors.dangerAccent} />

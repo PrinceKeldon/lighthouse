@@ -58,7 +58,10 @@ SplashScreen.preventAutoHideAsync();
 
 function RootLayout() {
   const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    // SpaceMono was loaded here but is only referenced by the unused
+    // Expo-template StyledText/EditScreenInfo components — nothing in
+    // the app renders it. Dropping it keeps one font file out of the
+    // cold-start path (splash waits for fonts). 21 Dec 2026.
     Newsreader_400Regular,
     Newsreader_400Regular_Italic,
     Newsreader_500Medium,

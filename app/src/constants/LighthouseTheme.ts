@@ -26,7 +26,9 @@ export const LighthousePaper = {
 
     // Typography
     text: '#2F3A45', // Deep Slate
-    secondaryText: '#7D7D7D',
+    // WCAG AA: 5.41:1 on the warm ivory background (was #7D7D7D at
+    // 3.88:1 — failed AA for normal text). Checked 21 Dec 2026.
+    secondaryText: '#666666',
 
     // Legacy accent (kept for compatibility + link text)
     oceanAccent: '#46667A',

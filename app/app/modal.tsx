@@ -77,13 +77,24 @@ export default function ExploreLighthousesScreen() {
         contentContainerStyle={styles.detailContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable onPress={() => setSelected(null)} style={styles.backButton}>
+        <Pressable
+          onPress={() => setSelected(null)}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back to all Lighthouses"
+          hitSlop={12}
+        >
           <Text style={{ color: colors.oceanAccent }}>← All Lighthouses</Text>
         </Pressable>
 
         <View style={styles.hero}>
           <LighthouseMark color={colors.oceanAccent} />
-          <Text style={[styles.lighthouseName, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+          <Text
+            style={[styles.lighthouseName, { color: colors.text, fontFamily: LighthouseFonts.heading }]}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             {selected.name}
           </Text>
         </View>
@@ -114,7 +125,7 @@ export default function ExploreLighthousesScreen() {
                 <Text style={[styles.evidenceText, { color: colors.text }]}>
                   You've recognized {selected.name} {evidenceCount} {evidenceCount === 1 ? 'time' : 'times'}.
                 </Text>
-                <Text style={[styles.stars, { color: colors.sandAccent }]}>
+                <Text style={[styles.stars, { color: colors.sandAccent }]} aria-hidden>
                   {'★'.repeat(Math.min(5, evidenceCount))}{'☆'.repeat(5 - Math.min(5, evidenceCount))}
                 </Text>
               </View>
@@ -134,6 +145,7 @@ export default function ExploreLighthousesScreen() {
                     style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
                     placeholder="Write it here, if you'd like..."
                     placeholderTextColor={colors.secondaryText}
+                    accessibilityLabel="Your reflection"
                     multiline
                     value={reflectionText}
                     onChangeText={setReflectionText}
@@ -148,6 +160,8 @@ export default function ExploreLighthousesScreen() {
                     style={[styles.saveButton, { backgroundColor: colors.sage, opacity: !reflectionText.trim() || saving ? 0.5 : 1 }]}
                     onPress={handleSaveReflection}
                     disabled={!reflectionText.trim() || saving}
+                    accessibilityRole="button"
+                    accessibilityLabel="Save reflection"
                   >
                     {saving ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>Save</Text>}
                   </Pressable>
@@ -165,7 +179,12 @@ export default function ExploreLighthousesScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>Explore Lighthouses</Text>
-        <Pressable onPress={() => router.back()}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Close Explore Lighthouses"
+          hitSlop={12}
+        >
           <Text style={{ color: colors.oceanAccent }}>Close</Text>
         </Pressable>
       </View>
@@ -181,6 +200,8 @@ export default function ExploreLighthousesScreen() {
           <Pressable
             style={[styles.lighthouseCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
             onPress={() => openLighthouse(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.name}. ${item.reminder}`}
           >
             <Text style={[styles.cardName, { color: colors.text }]}>{item.name}</Text>
             <Text style={[styles.cardReminder, { color: colors.secondaryText }]} numberOfLines={2}>

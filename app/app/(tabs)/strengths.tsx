@@ -72,6 +72,8 @@ export default function StrengthsScreen() {
     <Pressable
       style={[styles.item, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
       onPress={() => handleStrengthPress(item)}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, ${item.count} ${item.count === 1 ? 'entry' : 'entries'}`}
     >
       <Text style={[styles.itemName, { color: colors.text }]}>{item.name}</Text>
       <Text style={[styles.itemCount, { color: colors.secondaryText }]}>
@@ -90,6 +92,8 @@ export default function StrengthsScreen() {
             setNewStrengthName(selectedStrength?.name || '');
             setEntryModalVisible(true);
           }}
+          accessibilityRole="button"
+          accessibilityLabel="Add a new entry"
         >
           <Text style={styles.addButtonText}>+ New Entry</Text>
         </Pressable>
@@ -99,6 +103,8 @@ export default function StrengthsScreen() {
         <Pressable
           style={[styles.exploreCard, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}
           onPress={() => router.push('/modal')}
+          accessibilityRole="button"
+          accessibilityLabel="Explore Lighthouses"
         >
           <Text style={[styles.exploreCardText, { color: colors.oceanAccent }]}>
             ✦ Explore Lighthouses
@@ -108,10 +114,21 @@ export default function StrengthsScreen() {
 
       {selectedStrength ? (
         <View style={styles.detailView}>
-          <Pressable onPress={() => setSelectedStrength(null)} style={styles.backButton}>
+          <Pressable
+            onPress={() => setSelectedStrength(null)}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Back to Strengths"
+            hitSlop={12}
+          >
             <Text style={{ color: colors.oceanAccent }}>← Back to Strengths</Text>
           </Pressable>
-          <Text style={[styles.detailTitle, { color: colors.text, fontFamily: LighthouseFonts.heading }]}>
+          <Text
+            style={[styles.detailTitle, { color: colors.text, fontFamily: LighthouseFonts.heading }]}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             {selectedStrength.name}
           </Text>
           <FlatList
@@ -140,6 +157,9 @@ export default function StrengthsScreen() {
           data={strengths}
           renderItem={renderStrength}
           keyExtractor={(item) => item.id}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={10}
         />
       )}
 
@@ -169,6 +189,7 @@ export default function StrengthsScreen() {
               style={[styles.input, styles.strengthInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
               placeholder="e.g. Patience, Courage..."
               placeholderTextColor={colors.secondaryText}
+              accessibilityLabel="Which strength does this belong to"
               value={newStrengthName}
               onChangeText={setNewStrengthName}
             />
@@ -177,6 +198,7 @@ export default function StrengthsScreen() {
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.card }]}
               placeholder="What happened?"
               placeholderTextColor={colors.secondaryText}
+              accessibilityLabel="What happened"
               multiline
               value={newEntryText}
               onChangeText={setNewEntryText}
@@ -186,6 +208,9 @@ export default function StrengthsScreen() {
               <Pressable
                 style={styles.cancelButton}
                 onPress={() => setEntryModalVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel, discard this entry"
+                hitSlop={8}
               >
                 <Text style={{ color: colors.secondaryText }}>Cancel</Text>
               </Pressable>
@@ -193,6 +218,8 @@ export default function StrengthsScreen() {
                 style={[styles.saveButton, { backgroundColor: colors.sage }]}
                 onPress={handleCreateEntry}
                 disabled={!newEntryText.trim() || !newStrengthName.trim() || loading}
+                accessibilityRole="button"
+                accessibilityLabel="Save entry"
               >
                 {loading ? <ActivityIndicator color="#2F3A45" size="small" /> : <Text style={styles.saveButtonText}>Save</Text>}
               </Pressable>
