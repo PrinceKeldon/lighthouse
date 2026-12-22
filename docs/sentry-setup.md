@@ -15,8 +15,15 @@ invents neither.
   automatically; caught errors go through `reportError(error, context)`.
 - `metro.config.js` wraps the Metro config with Sentry's
   `getSentryExpoConfig`, so release bundles get source maps.
-- The config plugin is registered in `app.json`
-  (`@sentry/react-native`).
+- The config plugin is **deliberately NOT registered in `app.json`
+  yet.** Registering `@sentry/react-native` with no organization or
+  project configured makes every release (preview/production) Android
+  build fail: at prebuild the plugin injects a source-map upload step
+  (`sentry.gradle`) into the Gradle build, and `sentry-cli` exits
+  with "An organization ID or slug is required" — that one step fails
+  the whole build. (This is what killed EAS build c3965953 on
+  22 Dec 2026; the JS bundle itself built fine.) The plugin goes back
+  in only when a Sentry project exists — see step 7.
 
 ## Privacy — what Sentry will and will not see
 
@@ -55,12 +62,19 @@ because nothing is sent yet.
 6. Rebuild (EAS preview is enough) and confirm the first event:
    Sentry → Issues should show a test error. To force one, throw once
    from a dev build — do not ship a test crash to testers.
-7. Optional, for readable release stack traces: create a Sentry auth
-   token (sentry.io → Settings → Auth Tokens, scopes
-   `project:releases` and `org:read`) and set it as the EAS secret
-   `SENTRY_AUTH_TOKEN`. The config plugin uploads source maps during
-   EAS builds when the token is present. Without it, crash reports
-   still arrive — their stack traces are just harder to read.
+7. For readable release stack traces, re-register the config plugin
+   and give it the project to upload to — only now that the project
+   exists. In `app/app.json`, add `"@sentry/react-native"` back to
+   `plugins`, with the organization and project:
+   `["@sentry/react-native", { "organization": "<org-slug>",
+   "project": "lighthouse" }]`. Then create a Sentry auth token
+   (sentry.io → Settings → Auth Tokens, scopes `project:releases`
+   and `org:read`) and set it as the EAS secret `SENTRY_AUTH_TOKEN`.
+   The config plugin then uploads source maps during EAS builds.
+   Without the token, crash reports still arrive — their stack
+   traces are just harder to read. Do not re-add the plugin without
+   the organization/project — that is exactly what broke build
+   c3965953 (see above).
 
 ## What "done" looks like
 

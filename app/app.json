@@ -47,7 +47,6 @@
         }
       ],
       "./plugins/with-lighthouse-widget/withLighthouseWidget",
-      "@sentry/react-native",
       "expo-localization"
     ],
     "experiments": {
