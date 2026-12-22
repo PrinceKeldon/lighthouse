@@ -12,6 +12,11 @@ needs a real phone is listed as such.
 ### 1. Error reporting — Sentry (`0ea7324`)
 - `@sentry/react-native` 7.2.0 (Expo SDK 54 line), config plugin,
   Metro wrapped for release source maps.
+- **Correction, 22 Dec 2026:** the config plugin was removed from
+  `app.json` again (commit `9c4981b`) — registering it with no Sentry
+  organization/project made release Android builds fail at the
+  source-map upload step (EAS build c3965953). It goes back in only
+  when a Sentry project exists; see `docs/sentry-setup.md` step 7.
 - `app/src/lib/errorReporting.ts`: init at startup, `Sentry.wrap`
   on the root, `reportError()` for caught errors (reminder/widget/
   session-bootstrap call sites).
