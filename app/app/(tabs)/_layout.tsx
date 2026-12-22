@@ -39,6 +39,18 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <Text style={{ color }}>🌿</Text>,
         }}
       />
+      {/* Kamkunji (v1, 22 Dec 2026): the wider community feed. The
+          tab is always visible; without a pseudonym it shows the
+          join screen, and nothing is sent anywhere until the user
+          joins. */}
+      <Tabs.Screen
+        name="kamkunji"
+        options={{
+          title: content.ui.tabs.kamkunji,
+          tabBarAccessibilityLabel: content.ui.tabs.kamkunji,
+          tabBarIcon: ({ color }) => <Text style={{ color }}>🤝</Text>,
+        }}
+      />
       <Tabs.Screen
         name="settings"
         options={{
