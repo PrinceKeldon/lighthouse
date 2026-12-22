@@ -302,9 +302,13 @@ export const CONTENT = {
       settingError: 'Could not change that setting. Please try again later.',
     },
     welcome: {
-      // Keldon's exact first-page wording: both lines together.
-      tagline:
-        'An affirmation app and a wellbeing companion. One gentle line each morning — and proof from your own life that it might already be true.',
+      // Keldon's exact first-page wording (21 Dec 2026): both lines
+      // together, as the headline. The opening animation fades them
+      // in one after the other, beneath the lighthouse mark.
+      headlineLine1: 'An affirmation app',
+      headlineLine2: 'a wellbeing companion',
+      supporting:
+        'One gentle line each morning — and proof from your own life that it might already be true.',
       continueA11y: 'Continue to Lighthouse',
       continueHint: 'Tap anywhere to continue',
     },
@@ -754,8 +758,12 @@ export const CONTENT_DE: Omit<DeepPartial<typeof CONTENT>, 'lighthouses'> = {
       settingError: 'Diese Einstellung konnte nicht geändert werden. Bitte versuch es später noch einmal.',
     },
     welcome: {
-      tagline:
-        'Eine Affirmations-App und ein stiller Begleiter für dein Wohlbefinden. Jeden Morgen eine sanfte Zeile — und der Beweis aus deinem eigenen Leben, dass sie vielleicht schon stimmt.',
+      // German headline (draft wording — needs the native-speaker
+      // read-through that is still open for S7 before launch).
+      headlineLine1: 'Eine Affirmations-App',
+      headlineLine2: 'ein Begleiter für dein Wohlbefinden',
+      supporting:
+        'Jeden Morgen eine sanfte Zeile — und der Beweis aus deinem eigenen Leben, dass sie vielleicht schon stimmt.',
       continueA11y: 'Weiter zu Lighthouse',
       continueHint: 'Tippe irgendwo, um weiterzugehen',
     },
