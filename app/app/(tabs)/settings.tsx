@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Switch, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Switch, Linking, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { useContent, useLocale, setLocale, type SupportedLocale } from '@/src/lib/locale';
@@ -36,6 +36,21 @@ import {
   checkDeviceLock,
   authenticate,
 } from '@/src/lib/appLock';
+// Community (Kamkunji, v1, 22 Dec 2026). The identity lives here:
+// pseudonym, country opt-in, public profile, leave. Each is chosen
+// separately; nothing is linked to the private entries.
+import {
+  loadCommunityIdentity,
+  saveCommunityIdentity,
+  leaveCommunity,
+  loadPublicProfile,
+  savePublicProfile,
+  validatePseudonym,
+  validateHandle,
+  type CommunityIdentity,
+  type CommunityCountry,
+  type PublicProfile,
+} from '@/src/lib/community';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -65,6 +80,35 @@ export default function SettingsScreen() {
   // visible and the export attempt reports the real failure, rather
   // than the screen claiming there is nothing to export.
   const [entryCount, setEntryCount] = useState<number | null>(null);
+  // Community (Kamkunji, v1). null identity = not joined; the
+  // pseudonym field then joins (same save as the Kamkunji tab's join
+  // screen). The profile draft is local until saved.
+  const [identity, setIdentity] = useState<CommunityIdentity | null>(null);
+  const [communityLoaded, setCommunityLoaded] = useState(false);
+  const [pseudonymDraft, setPseudonymDraft] = useState('');
+  const [communityBusy, setCommunityBusy] = useState(false);
+  const [communityMessage, setCommunityMessage] = useState<string | null>(null);
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [profileDraft, setProfileDraft] = useState({ handle: '', displayName: '', bio: '', links: '' });
+
+  useEffect(() => {
+    Promise.all([loadCommunityIdentity(), loadPublicProfile()])
+      .then(([id, prof]) => {
+        setIdentity(id);
+        if (id) setPseudonymDraft(id.pseudonym);
+        setProfile(prof);
+        if (prof) {
+          setProfileDraft({
+            handle: prof.handle,
+            displayName: prof.displayName,
+            bio: prof.bio,
+            links: prof.links.join('\n'),
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setCommunityLoaded(true));
+  }, []);
 
   useEffect(() => {
     loadReminderSettings().then(setReminderSettings).catch((e) => {
@@ -371,6 +415,107 @@ export default function SettingsScreen() {
     }
   };
 
+  // Community (Kamkunji, v1). The pseudonym is the only thing the
+  // gathering ever sees; the country is a separate opt-in; the public
+  // profile is a third, separate opt-in. Saving the pseudonym when
+  // there is no identity yet IS joining — the same save the Kamkunji
+  // tab's join screen uses.
+  const handleSavePseudonym = async () => {
+    if (communityBusy) return;
+    const problem = validatePseudonym(pseudonymDraft);
+    if (problem) {
+      const errors = content.ui.kamkunji.joinError as Record<string, string>;
+      Alert.alert(content.ui.common.errorTitle, errors[problem] ?? content.ui.kamkunji.joinError.generic);
+      return;
+    }
+    setCommunityBusy(true);
+    try {
+      const saved = await saveCommunityIdentity(pseudonymDraft, identity?.country ?? null, identity);
+      setIdentity(saved);
+      setCommunityMessage(content.settings.community.savedMessage + saved.pseudonym + '.');
+    } catch (e) {
+      reportError(e, 'save-pseudonym');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
+    } finally {
+      setCommunityBusy(false);
+    }
+  };
+
+  const handleCountryPick = async (country: CommunityCountry | null) => {
+    if (communityBusy || !identity) return;
+    setCommunityBusy(true);
+    try {
+      const saved = await saveCommunityIdentity(identity.pseudonym, country, identity);
+      setIdentity(saved);
+      setCommunityMessage(null);
+    } catch (e) {
+      reportError(e, 'save-community-country');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
+    } finally {
+      setCommunityBusy(false);
+    }
+  };
+
+  const handleProfileToggle = async (enabled: boolean) => {
+    if (communityBusy || !identity) return;
+    if (enabled) {
+      const problem = validateHandle(profileDraft.handle);
+      if (problem) {
+        Alert.alert(content.ui.common.errorTitle, content.settings.community.handleHint);
+        return;
+      }
+    }
+    setCommunityBusy(true);
+    try {
+      const next: PublicProfile = {
+        enabled,
+        handle: profileDraft.handle.trim().toLowerCase(),
+        displayName: profileDraft.displayName.trim(),
+        bio: profileDraft.bio.trim(),
+        links: profileDraft.links.split('\n').map((l) => l.trim()).filter(Boolean),
+        revokedAt: enabled ? null : new Date().toISOString(),
+      };
+      await savePublicProfile(next);
+      setProfile(next);
+      setCommunityMessage(enabled ? null : content.settings.community.revokedMessage);
+    } catch (e) {
+      reportError(e, 'save-public-profile');
+      Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
+    } finally {
+      setCommunityBusy(false);
+    }
+  };
+
+  const handleLeaveCommunity = async () => {
+    Alert.alert(
+      content.settings.community.leaveTitle,
+      content.settings.community.leaveMessage,
+      [
+        { text: content.ui.common.cancel, style: 'cancel' },
+        {
+          text: content.settings.community.leaveConfirm,
+          style: 'destructive',
+          onPress: async () => {
+            setCommunityBusy(true);
+            try {
+              await leaveCommunity();
+              setIdentity(null);
+              setProfile(null);
+              setPseudonymDraft('');
+              setProfileDraft({ handle: '', displayName: '', bio: '', links: '' });
+              setCommunityMessage(content.settings.community.leftMessage);
+            } catch (e) {
+              reportError(e, 'leave-community');
+              Alert.alert(content.ui.common.errorTitle, content.ui.common.settingError);
+            } finally {
+              setCommunityBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
   return (
@@ -536,6 +681,166 @@ export default function SettingsScreen() {
           <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
             {content.settings.language.note}
           </Text>
+        </View>
+      </View>
+
+      {/* Community (Kamkunji, v1). Pseudonym, country opt-in and
+          public profile — three separate choices, each off by
+          default, none linked to the private entries. */}
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.secondaryText }]}>{content.settings.community.title}</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
+          <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
+            {content.settings.community.description}
+          </Text>
+          <Text style={[styles.label, { color: colors.text, paddingHorizontal: 12, paddingBottom: 6 }]}>
+            {content.settings.community.pseudonymLabel}
+          </Text>
+          <TextInput
+            style={[styles.communityInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+            placeholder={content.settings.community.pseudonymPlaceholder}
+            placeholderTextColor={colors.secondaryText}
+            value={pseudonymDraft}
+            onChangeText={(value) => {
+              setPseudonymDraft(value);
+              setCommunityMessage(null);
+            }}
+            autoCapitalize="words"
+            maxLength={24}
+            editable={communityLoaded && !communityBusy}
+          />
+          <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
+            {content.settings.community.pseudonymHint}
+          </Text>
+          <Pressable
+            style={[styles.secondaryButton, { borderColor: colors.border, opacity: communityBusy ? 0.5 : 1, marginTop: 4, marginHorizontal: 12, marginBottom: 12 }]}
+            onPress={handleSavePseudonym}
+            disabled={communityBusy || !communityLoaded}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+              {content.settings.community.saveButton}
+            </Text>
+          </Pressable>
+          {communityMessage ? (
+            <Text style={[styles.reminderDescription, { color: colors.text }]}>
+              {communityMessage}
+            </Text>
+          ) : null}
+
+          {identity ? (
+            <>
+              <Text style={[styles.label, { color: colors.text, paddingHorizontal: 12, paddingBottom: 6, paddingTop: 8 }]}>
+                {content.settings.community.countryTitle}
+              </Text>
+              {(
+                [
+                  { value: null as CommunityCountry | null, label: content.settings.community.countryNone },
+                  { value: 'DE' as CommunityCountry, label: content.settings.community.countryGermany },
+                  { value: 'KE' as CommunityCountry, label: content.settings.community.countryKenya },
+                ]
+              ).map((option) => {
+                const selected = identity.country === option.value;
+                return (
+                  <Pressable
+                    key={option.label}
+                    style={styles.row}
+                    onPress={() => handleCountryPick(option.value)}
+                    disabled={communityBusy}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.label, { color: selected ? colors.text : colors.secondaryText, fontWeight: selected ? '600' : '400' }]}>
+                      {option.label}
+                    </Text>
+                    {selected && <Text style={[styles.label, { color: colors.oceanAccent }]}>✓</Text>}
+                  </Pressable>
+                );
+              })}
+              <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
+                {content.settings.community.countryHint}
+              </Text>
+
+              <Text style={[styles.label, { color: colors.text, paddingHorizontal: 12, paddingBottom: 6, paddingTop: 8 }]}>
+                {content.settings.community.profileTitle}
+              </Text>
+              <Text style={[styles.reminderDescription, { color: colors.secondaryText }]}>
+                {content.settings.community.profileHint}
+              </Text>
+              <Text style={[styles.reminderNote, { color: colors.secondaryText }]}>
+                {content.settings.community.profileComingNote}
+              </Text>
+              <View style={styles.row}>
+                <Text style={[styles.label, { color: colors.text }]}>{content.settings.community.enableProfileLabel}</Text>
+                <Switch
+                  value={profile?.enabled ?? false}
+                  disabled={communityBusy}
+                  onValueChange={handleProfileToggle}
+                  trackColor={{ false: colors.border, true: colors.sage }}
+                  thumbColor={colors.background}
+                  ios_backgroundColor={colors.border}
+                />
+              </View>
+              {profile?.enabled ? (
+                <>
+                  <TextInput
+                    style={[styles.communityInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    placeholder={content.settings.community.handleLabel}
+                    placeholderTextColor={colors.secondaryText}
+                    value={profileDraft.handle}
+                    onChangeText={(value) => setProfileDraft((d) => ({ ...d, handle: value }))}
+                    autoCapitalize="none"
+                    maxLength={24}
+                  />
+                  <TextInput
+                    style={[styles.communityInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    placeholder={content.settings.community.displayNameLabel}
+                    placeholderTextColor={colors.secondaryText}
+                    value={profileDraft.displayName}
+                    onChangeText={(value) => setProfileDraft((d) => ({ ...d, displayName: value }))}
+                  />
+                  <TextInput
+                    style={[styles.communityInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    placeholder={content.settings.community.bioLabel}
+                    placeholderTextColor={colors.secondaryText}
+                    value={profileDraft.bio}
+                    onChangeText={(value) => setProfileDraft((d) => ({ ...d, bio: value }))}
+                    multiline
+                  />
+                  <TextInput
+                    style={[styles.communityInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    placeholder={content.settings.community.linksLabel}
+                    placeholderTextColor={colors.secondaryText}
+                    value={profileDraft.links}
+                    onChangeText={(value) => setProfileDraft((d) => ({ ...d, links: value }))}
+                    multiline
+                    autoCapitalize="none"
+                  />
+                  <Pressable
+                    style={[styles.secondaryButton, { borderColor: colors.border, opacity: communityBusy ? 0.5 : 1, marginHorizontal: 12, marginBottom: 12 }]}
+                    onPress={() => handleProfileToggle(true)}
+                    disabled={communityBusy}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.secondaryButtonText, { color: colors.oceanAccent }]}>
+                      {content.settings.community.saveButton}
+                    </Text>
+                  </Pressable>
+                </>
+              ) : null}
+
+              <Pressable
+                style={[styles.secondaryButton, { borderColor: colors.dangerAccent, marginHorizontal: 12, marginBottom: 12, opacity: communityBusy ? 0.5 : 1 }]}
+                onPress={handleLeaveCommunity}
+                disabled={communityBusy}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.dangerAccent }]}>
+                  {content.settings.community.leaveButton}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
         </View>
       </View>
 
@@ -723,6 +1028,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 17,
+  },
+  communityInput: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 16,
+    marginHorizontal: 12,
+    marginBottom: 6,
   },
   reminderDescription: {
     fontSize: 14,

@@ -219,6 +219,46 @@ export const CONTENT = {
       exportedLine: (count: number, date: string) =>
         `Exported ${date} · ${count} ${count === 1 ? 'entry' : 'entries'}`,
     },
+    // Community (Kamkunji, v1, 22 Dec 2026). Settings → Community is
+    // where the community identity lives: the pseudonym, the country
+    // opt-in, and the public profile. All three are off by default
+    // and each is chosen separately — nothing here is linked to the
+    // private entries, and the copy says so.
+    community: {
+      title: 'Community',
+      description:
+        'Kamkunji is the gathering — people practising together, in the open. Your community name is a pseudonym, never your real name, and it is never linked to your private entries.',
+      pseudonymLabel: 'Your name in the gathering',
+      pseudonymHint: 'A pseudonym, not your real name. 2–24 characters.',
+      pseudonymPlaceholder: 'e.g. Quiet Oak',
+      saveButton: 'Save',
+      savedMessage: 'Saved. Your community name is ',
+      countryTitle: 'Country circle',
+      countryHint:
+        'Optional, and picked by you — never from your location. Joining a country circle puts you with people practising in the same country and language.',
+      countryNone: 'No country — global only',
+      countryGermany: 'Germany',
+      countryKenya: 'Kenya',
+      profileTitle: 'Public profile',
+      profileHint:
+        'For those who wish to be public: a creator page showing only what you choose to share. Off by default, and revoking it unpublishes the page.',
+      profileComingNote:
+        'The public page itself is still being built — your profile is saved here so it is ready when the page ships. Sharing a card already works today, with or without a profile.',
+      handleLabel: 'Handle',
+      handleHint: 'Lowercase letters, numbers and dashes, 3–24 characters.',
+      displayNameLabel: 'Display name',
+      bioLabel: 'Bio',
+      linksLabel: 'Links to your social profiles (one per line)',
+      enableProfileLabel: 'Make my profile public',
+      revokeButton: 'Revoke public profile',
+      revokedMessage: 'Your public profile is off. Nothing about you is public.',
+      leaveTitle: 'Leave the community',
+      leaveButton: 'Leave Kamkunji',
+      leaveMessage:
+        'This deletes your pseudonym, your country choice and your joined circles from this phone, and revokes your public profile. Posts you already sent are anonymous daily posts — they carry no name and disappear at the midnight reset.',
+      leaveConfirm: 'Leave',
+      leftMessage: 'You have left the gathering. You can join again any time.',
+    },
   },
   // Letters to Tomorrow (S4, 21 Dec 2026). All letter copy lives here,
   // with the rest of the app's copy — no letter strings hardcoded in
@@ -373,6 +413,10 @@ export const CONTENT = {
       entryFieldA11y: 'What happened',
       cancelA11y: 'Cancel, discard this entry',
       saveA11y: 'Save entry',
+      shareButton: 'Share',
+      shareStrengthA11y: (name: string) => `Share ${name}`,
+      shareEntryA11y: 'Share this moment',
+      shareEntrySubline: (name: string) => `A moment of ${name}`,
     },
     explore: {
       title: 'Explore Lighthouses',
@@ -442,7 +486,86 @@ export const CONTENT = {
     tabs: {
       today: 'Today',
       strengths: 'Strengths',
+      kamkunji: 'Kamkunji',
       settings: 'Settings',
+    },
+    // Kamkunji — the gathering (v1, 22 Dec 2026). The tab title is
+    // just "Kamkunji"; the subtitle carries the meaning ("the
+    // gathering") at first, so a German-first audience gets it.
+    kamkunji: {
+      title: 'Kamkunji',
+      subtitle: 'the gathering',
+      promise:
+        'A gathering of empathy, of being seen and heard. Three promises: no advice as diagnosis, no crisis counselling by peers — if someone is in crisis, we point them to care, not to opinions — and kindness first. Your posts are anonymous: they carry your pseudonym, never your real name, and never a word from your private entries.',
+      pseudonymPlaceholder: 'Choose a pseudonym…',
+      pseudonymA11y: 'Your pseudonym in the gathering',
+      suggestButton: 'Suggest one for me',
+      suggestA11y: 'Suggest a pseudonym',
+      joinButton: 'Join the gathering',
+      joinA11y: 'Join Kamkunji',
+      joinNote:
+        'Joining is free and opt-in. Your pseudonym lives on this phone and is never linked to your private entries. You can leave any time.',
+      joinError: {
+        'too-short': 'Two characters at least — even a short name needs something to hold on to.',
+        'too-long': 'Twenty-four characters at most, please.',
+        characters: 'Letters, numbers, spaces and dashes only.',
+        'looks-personal': 'That looks like an email or a number — pick a name that is not you on paper.',
+        generic: 'That name did not work. Please try another.',
+      },
+      filterAll: 'Everyone',
+      joinedLabel: 'Joined',
+      joinCircleLabel: 'Join this circle',
+      composerPlaceholder: 'Write something for the gathering…',
+      composerA11y: 'Write a post for the gathering',
+      composerHint:
+        'Fresh words, written here — never copied from your entries. Posts are visible today and disappear at the midnight reset.',
+      postButton: 'Post',
+      postA11y: 'Post to the gathering',
+      tooShortTitle: 'A little more, please',
+      tooShortMessage: 'A post needs at least 10 characters — one honest line is enough.',
+      tooLongTitle: 'A little shorter, please',
+      tooLongMessage: 'Posts are at most 500 characters. Keep the line that matters most.',
+      rateLimitedTitle: 'Slow down a moment',
+      rateLimitedMessage: 'Too many posts in a short time. Give it a minute, then try again.',
+      postFailedTitle: 'Couldn’t post',
+      postFailedMessage: 'Your post couldn’t be sent. Nothing was posted. Please try again.',
+      crisisTitle: 'You deserve real care, not opinions',
+      crisisMessage:
+        'What you wrote sounds like you might be in crisis. Peers in the gathering are not the right people for this — please reach out to someone trained to help, right now.',
+      crisisFeedNote:
+        'A post here was hidden because it may signal a crisis. It is not answered by peers — these are the people trained to help:',
+      feedError: 'The gathering couldn’t be reached. Check your connection and try again.',
+      retryButton: 'Try again',
+      feedEmpty: 'Nothing here yet today. The gathering resets at midnight — be the first to say something kind.',
+      anonymousAuthor: 'Someone in the gathering',
+      helpedLabel: 'This helped',
+      helpedA11y: 'This helped me',
+      postOptionsTitle: 'About this post',
+      postOptionsA11y: 'Options for this post',
+      reportButton: 'Report — hide it for me',
+    },
+    // Share card (v1, 22 Dec 2026). The preview IS the card: what the
+    // user sees is exactly what leaves the phone, as an image, through
+    // the share sheet they pick. Nothing is public until they say so.
+    share: {
+      title: 'Share',
+      intro:
+        'This is exactly what will be public — nothing more. Your entry’s words are off unless you turn them on, and your name is off unless you turn it on.',
+      cardEyebrow: 'Lighthouse',
+      cardFooter: 'Shared from Lighthouse',
+      includeWordsLabel: 'Include my words',
+      includeWordsA11y: 'Include my entry’s words on the card',
+      includeNameLabel: 'Include my name',
+      includeNameA11y: 'Include my community name on the card',
+      includeNote:
+        'Already-posted images on other platforms are your own posts — taking this card down here does not take them down there.',
+      shareButton: 'Share',
+      shareA11y: 'Share this card',
+      dialogTitle: 'Share your card',
+      unavailableTitle: 'Sharing isn’t available',
+      unavailableMessage: 'This device can’t open a share sheet, so there’s nowhere to send the card.',
+      errorTitle: 'Couldn’t share',
+      errorMessage: 'The card couldn’t be made right now. Nothing was sent anywhere. Please try again.',
     },
     stack: {
       privacyTitle: 'Privacy Policy',
@@ -697,6 +820,44 @@ export const CONTENT_DE: Omit<DeepPartial<typeof CONTENT>, 'lighthouses'> = {
       exportedLine: (count: number, date: string) =>
         `Exportiert ${date} · ${count} ${count === 1 ? 'Eintrag' : 'Einträge'}`,
     },
+    // Community (Kamkunji, v1, 22 Dec 2026). German wording written
+    // in German, not translated line by line — still awaiting the
+    // native-speaker read-through that is open for S7 before launch.
+    community: {
+      title: 'Community',
+      description:
+        'Kamkunji ist die Runde — Menschen, die gemeinsam üben, offen und sichtbar. Dein Name in der Community ist ein Pseudonym, nie dein echter Name, und er ist nie mit deinen privaten Einträgen verbunden.',
+      pseudonymLabel: 'Dein Name in der Runde',
+      pseudonymHint: 'Ein Pseudonym, nicht dein echter Name. 2–24 Zeichen.',
+      pseudonymPlaceholder: 'z. B. Stille Eiche',
+      saveButton: 'Speichern',
+      savedMessage: 'Gespeichert. Dein Name in der Community ist ',
+      countryTitle: 'Länderkreis',
+      countryHint:
+        'Freiwillig, und von dir gewählt — nie aus deinem Standort. Wer einem Länderkreis beitritt, übt mit Menschen im selben Land und in derselben Sprache.',
+      countryNone: 'Kein Land — nur weltweit',
+      countryGermany: 'Deutschland',
+      countryKenya: 'Kenia',
+      profileTitle: 'Öffentliches Profil',
+      profileHint:
+        'Für alle, die öffentlich sein möchten: eine Seite für Kreative, die nur zeigt, was du teilen willst. Standardmäßig aus, und wer es widerruft, nimmt die Seite wieder offline.',
+      profileComingNote:
+        'Die öffentliche Seite selbst entsteht noch — dein Profil wird hier gespeichert, damit es bereit ist, wenn die Seite kommt. Karten teilen funktioniert schon heute, mit oder ohne Profil.',
+      handleLabel: 'Kürzel',
+      handleHint: 'Kleinbuchstaben, Zahlen und Bindestriche, 3–24 Zeichen.',
+      displayNameLabel: 'Anzeigename',
+      bioLabel: 'Über mich',
+      linksLabel: 'Links zu deinen Profilen (einer pro Zeile)',
+      enableProfileLabel: 'Mein Profil öffentlich machen',
+      revokeButton: 'Öffentliches Profil widerrufen',
+      revokedMessage: 'Dein öffentliches Profil ist aus. Nichts über dich ist öffentlich.',
+      leaveTitle: 'Community verlassen',
+      leaveButton: 'Kamkunji verlassen',
+      leaveMessage:
+        'Damit werden dein Pseudonym, deine Länderwahl und deine Kreise von diesem Telefon gelöscht, und dein öffentliches Profil wird widerrufen. Beiträge, die du schon geschickt hast, sind anonyme Tagesbeiträge — sie tragen keinen Namen und verschwinden beim Mitternachts-Reset.',
+      leaveConfirm: 'Verlassen',
+      leftMessage: 'Du hast die Runde verlassen. Du kannst jederzeit wieder beitreten.',
+    },
   },
   letters: {
     title: 'Briefe an morgen',
@@ -827,6 +988,10 @@ export const CONTENT_DE: Omit<DeepPartial<typeof CONTENT>, 'lighthouses'> = {
       entryFieldA11y: 'Was ist passiert',
       cancelA11y: 'Abbrechen, diesen Eintrag verwerfen',
       saveA11y: 'Eintrag speichern',
+      shareButton: 'Teilen',
+      shareStrengthA11y: (name: string) => `${name} teilen`,
+      shareEntryA11y: 'Diesen Moment teilen',
+      shareEntrySubline: (name: string) => `Ein Moment von ${name}`,
     },
     explore: {
       title: 'Leuchttürme entdecken',
@@ -896,7 +1061,80 @@ export const CONTENT_DE: Omit<DeepPartial<typeof CONTENT>, 'lighthouses'> = {
     tabs: {
       today: 'Heute',
       strengths: 'Stärken',
+      kamkunji: 'Kamkunji',
       settings: 'Einstellungen',
+    },
+    kamkunji: {
+      title: 'Kamkunji',
+      subtitle: 'die Runde',
+      promise:
+        'Eine Runde der Empathie — gesehen und gehört werden. Drei Versprechen: kein Rat als Diagnose, keine Krisenberatung durch andere Teilnehmende — wer in einer Krise ist, wird zu echter Hilfe geführt, nicht zu Meinungen — und Freundlichkeit zuerst. Deine Beiträge sind anonym: sie tragen dein Pseudonym, nie deinen echten Namen, und nie ein Wort aus deinen privaten Einträgen.',
+      pseudonymPlaceholder: 'Wähl ein Pseudonym …',
+      pseudonymA11y: 'Dein Pseudonym in der Runde',
+      suggestButton: 'Schlag mir eins vor',
+      suggestA11y: 'Ein Pseudonym vorschlagen',
+      joinButton: 'Der Runde beitreten',
+      joinA11y: 'Kamkunji beitreten',
+      joinNote:
+        'Der Beitritt ist kostenlos und freiwillig. Dein Pseudonym lebt auf diesem Telefon und ist nie mit deinen privaten Einträgen verbunden. Du kannst jederzeit wieder gehen.',
+      joinError: {
+        'too-short': 'Mindestens zwei Zeichen — auch ein kurzer Name braucht etwas, woran man sich festhalten kann.',
+        'too-long': 'Höchstens vierundzwanzig Zeichen, bitte.',
+        characters: 'Nur Buchstaben, Zahlen, Leerzeichen und Bindestriche.',
+        'looks-personal': 'Das sieht nach einer E-Mail oder einer Nummer aus — wähl einen Namen, der auf dem Papier nicht du bist.',
+        generic: 'Dieser Name hat nicht funktioniert. Bitte versuch einen anderen.',
+      },
+      filterAll: 'Alle',
+      joinedLabel: 'Beigetreten',
+      joinCircleLabel: 'Diesem Kreis beitreten',
+      composerPlaceholder: 'Schreib etwas für die Runde …',
+      composerA11y: 'Einen Beitrag für die Runde schreiben',
+      composerHint:
+        'Frische Worte, hier geschrieben — nie aus deinen Einträgen kopiert. Beiträge sind heute sichtbar und verschwinden beim Mitternachts-Reset.',
+      postButton: 'Posten',
+      postA11y: 'In der Runde posten',
+      tooShortTitle: 'Ein bisschen mehr, bitte',
+      tooShortMessage: 'Ein Beitrag braucht mindestens 10 Zeichen — eine ehrliche Zeile genügt.',
+      tooLongTitle: 'Ein bisschen kürzer, bitte',
+      tooLongMessage: 'Beiträge sind höchstens 500 Zeichen lang. Behalte die Zeile, die am wichtigsten ist.',
+      rateLimitedTitle: 'Einen Moment langsam',
+      rateLimitedMessage: 'Zu viele Beiträge in kurzer Zeit. Gib dem Ganzen eine Minute und versuch es dann noch einmal.',
+      postFailedTitle: 'Konnte nicht posten',
+      postFailedMessage: 'Dein Beitrag konnte nicht gesendet werden. Es wurde nichts gepostet. Bitte versuch es noch einmal.',
+      crisisTitle: 'Du verdienst echte Hilfe, keine Meinungen',
+      crisisMessage:
+        'Was du geschrieben hast, klingt, als könntest du in einer Krise sein. Die Menschen in der Runde sind dafür nicht die richtigen — bitte wende dich jetzt an jemanden, der dafür ausgebildet ist.',
+      crisisFeedNote:
+        'Ein Beitrag hier wurde verborgen, weil er auf eine Krise hindeuten könnte. Er wird nicht von anderen beantwortet — das sind die Menschen, die dafür ausgebildet sind:',
+      feedError: 'Die Runde war nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.',
+      retryButton: 'Noch einmal versuchen',
+      feedEmpty: 'Heute noch nichts hier. Die Runde startet um Mitternacht neu — sag als Erste oder Erster etwas Freundliches.',
+      anonymousAuthor: 'Jemand aus der Runde',
+      helpedLabel: 'Das hat geholfen',
+      helpedA11y: 'Das hat mir geholfen',
+      postOptionsTitle: 'Über diesen Beitrag',
+      postOptionsA11y: 'Optionen für diesen Beitrag',
+      reportButton: 'Melden — für mich ausblenden',
+    },
+    share: {
+      title: 'Teilen',
+      intro:
+        'Das ist genau das, was öffentlich wird — nicht mehr. Die Worte deines Eintrags sind aus, bis du sie einschaltest, und dein Name ist aus, bis du ihn einschaltest.',
+      cardEyebrow: 'Lighthouse',
+      cardFooter: 'Geteilt aus Lighthouse',
+      includeWordsLabel: 'Meine Worte einfügen',
+      includeWordsA11y: 'Die Worte meines Eintrags auf die Karte setzen',
+      includeNameLabel: 'Meinen Namen einfügen',
+      includeNameA11y: 'Meinen Community-Namen auf die Karte setzen',
+      includeNote:
+        'Bilder, die du auf anderen Plattformen schon gepostet hast, sind deine eigenen Beiträge — sie hier zu entfernen, entfernt sie dort nicht.',
+      shareButton: 'Teilen',
+      shareA11y: 'Diese Karte teilen',
+      dialogTitle: 'Deine Karte teilen',
+      unavailableTitle: 'Teilen ist nicht verfügbar',
+      unavailableMessage: 'Dieses Gerät kann kein Teilen-Menü öffnen, also gibt es keinen Ort, an den die Karte geschickt werden könnte.',
+      errorTitle: 'Konnte nicht teilen',
+      errorMessage: 'Die Karte konnte gerade nicht erstellt werden. Es wurde nichts irgendwohin gesendet. Bitte versuch es noch einmal.',
     },
     stack: {
       privacyTitle: 'Datenschutzerklärung',

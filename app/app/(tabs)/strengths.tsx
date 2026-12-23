@@ -5,6 +5,11 @@ import { useContent } from '@/src/lib/locale';
 import { LighthousePaper, LighthouseRadii, LighthouseFonts } from '@/src/constants/LighthouseTheme';
 import { useColorScheme } from '@/src/components/useColorScheme';
 import { useEntries } from '@/src/hooks/useEntries';
+// Share card (Kamkunji v1): share a strength or a single entry. The
+// modal shows exactly what will be public, and entry words stay off
+// unless the user turns them on.
+import ShareCardModal, { type ShareItem } from '@/src/components/ShareCardModal';
+import { loadCommunityIdentity, type CommunityIdentity } from '@/src/lib/community';
 
 type StrengthWithCount = { id: string; name: string; count: number };
 
@@ -24,6 +29,11 @@ export default function StrengthsScreen() {
   const [newStrengthName, setNewStrengthName] = useState('');
   const [selectedStrength, setSelectedStrength] = useState<StrengthWithCount | null>(null);
   const [entries, setEntries] = useState<string[]>([]);
+  // Share card state. The identity is only used to offer the
+  // "Include my name" toggle with the user's pseudonym.
+  const [shareItem, setShareItem] = useState<ShareItem | null>(null);
+  const [shareVisible, setShareVisible] = useState(false);
+  const [identity, setIdentity] = useState<CommunityIdentity | null>(null);
 
   const loadStrengths = useCallback(async () => {
     setFetchingStrengths(true);
@@ -37,8 +47,14 @@ export default function StrengthsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadStrengths();
+      loadCommunityIdentity().then(setIdentity).catch(() => {});
     }, [loadStrengths])
   );
+
+  const openShare = (item: ShareItem) => {
+    setShareItem(item);
+    setShareVisible(true);
+  };
 
   const handleCreateEntry = async () => {
     if (!newStrengthName.trim() || !newEntryText.trim()) return;
@@ -134,12 +150,46 @@ export default function StrengthsScreen() {
           >
             {selectedStrength.name}
           </Text>
+          <Pressable
+            style={[styles.shareButton, { borderColor: colors.border }]}
+            onPress={() =>
+              openShare({
+                kind: 'strength',
+                headline: selectedStrength.name,
+                subline: content.ui.strengths.entriesCount(selectedStrength.count),
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={content.ui.strengths.shareStrengthA11y(selectedStrength.name)}
+          >
+            <Text style={{ color: colors.oceanAccent, fontWeight: '600' }}>
+              {content.ui.strengths.shareButton}
+            </Text>
+          </Pressable>
           <FlatList
             data={entries}
             keyExtractor={(_, index) => index.toString()}
             renderItem={({ item }) => (
               <View style={[styles.entryItem, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow }]}>
                 <Text style={[styles.entryText, { color: colors.text, fontFamily: LighthouseFonts.quote }]}>"{item}"</Text>
+                <Pressable
+                  style={styles.entryShareButton}
+                  onPress={() =>
+                    openShare({
+                      kind: 'entry',
+                      headline: selectedStrength.name,
+                      subline: content.ui.strengths.shareEntrySubline(selectedStrength.name),
+                      entryText: item,
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={content.ui.strengths.shareEntryA11y}
+                  hitSlop={8}
+                >
+                  <Text style={{ color: colors.oceanAccent, fontSize: 14, fontWeight: '600' }}>
+                    {content.ui.strengths.shareButton}
+                  </Text>
+                </Pressable>
               </View>
             )}
             ListEmptyComponent={<Text style={{ textAlign: 'center', color: colors.secondaryText }}>{content.ui.strengths.noEntries}</Text>}
@@ -230,6 +280,16 @@ export default function StrengthsScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
+
+      <ShareCardModal
+        visible={shareVisible}
+        item={shareItem}
+        identity={identity}
+        onClose={() => {
+          setShareVisible(false);
+          setShareItem(null);
+        }}
+      />
     </View>
   );
 }
@@ -330,6 +390,18 @@ const styles = StyleSheet.create({
   entryText: {
     fontSize: 18,
     lineHeight: 26,
+  },
+  shareButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  entryShareButton: {
+    alignSelf: 'flex-end',
+    paddingTop: 10,
   },
   modalOverlay: {
     flex: 1,
